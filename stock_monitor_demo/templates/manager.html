@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manager Dashboard | Hotel Buffet</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, "Noto Sans JP", sans-serif;
+    background: #f4f7f6;
+    color: #243b38;
+}
+
+.sidebar {
+    width: 245px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: #134e4a;
+    color: white;
+    padding: 26px 16px;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+}
+
+.brand {
+    padding: 8px 12px 28px;
+    border-bottom: 1px solid #ffffff30;
+    margin-bottom: 25px;
+}
+
+.brand h2 { margin: 0 0 7px; font-size: 21px; }
+
+.brand p {
+    margin: 0;
+    color: #a7f3d0;
+    font-size: 12px;
+}
+
+.nav-btn {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #d1fae5;
+    padding: 15px;
+    margin-bottom: 7px;
+    border-radius: 9px;
+    text-align: left;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+    background: #0f766e;
+    color: white;
+}
+
+.logout {
+    display: block;
+    margin-top: auto;
+    padding: 13px;
+    background: #ffffff18;
+    border-radius: 9px;
+    text-align: center;
+    text-decoration: none;
+    color: white;
+}
+
+.logout:hover { background: #ffffff30; }
+
+.main {
+    margin-left: 245px;
+    padding: 28px;
+    max-width: 1700px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.topbar h1 {
+    margin: 0;
+    font-size: 27px;
+    color: #134e4a;
+}
+
+.subtitle {
+    color: #788b87;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+.demo-badge {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 8px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px;
+    margin-bottom: 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px #00000008;
+}
+
+select,
+input[type="date"] {
+    padding: 10px 12px;
+    border: 1px solid #d8e4e0;
+    border-radius: 8px;
+    background: white;
+    color: #243b38;
+    font-size: 14px;
+}
+
+.tag {
+    background: #e6f5f0;
+    color: #0f766e;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.page { display: none; }
+
+.page.active {
+    display: block;
+    animation: fadeIn .2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.page-description {
+    color: #788b87;
+    font-size: 14px;
+    margin: 0 0 22px;
+}
+
+.card {
+    background: white;
+    padding: 23px;
+    border-radius: 13px;
+    box-shadow: 0 2px 10px #00000008;
+    margin-bottom: 22px;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.summary .card { border-top: 4px solid #0f766e; }
+
+.summary h3 {
+    font-size: 13px;
+    font-weight: normal;
+    color: #738782;
+    margin: 0 0 14px;
+}
+
+.number {
+    font-size: 30px;
+    font-weight: bold;
+    color: #134e4a;
+}
+
+.unit {
+    font-size: 14px;
+    color: #82928e;
+    font-weight: normal;
+}
+
+.section-title {
+    margin: 0 0 20px;
+    font-size: 18px;
+    color: #134e4a;
+}
+
+.two-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.two-columns .card { min-width: 0; }
+
+.bar-row { margin: 20px 0; }
+
+.bar-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 9px;
+    font-size: 14px;
+}
+
+.bar-background {
+    height: 13px;
+    background: #e8f0ed;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    background: #0f766e;
+    border-radius: 20px;
+    transition: width .3s ease;
+}
+
+.hour-bar { background: #38a3a5; }
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    min-width: 550px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #edf2ef;
+    text-align: left;
+    font-size: 13px;
+}
+
+th {
+    background: #f0f7f4;
+    color: #54736a;
+}
+
+tr:hover td { background: #fafdfb; }
+
+.suggestion {
+    background: #edf8f3;
+    border-left: 4px solid #0f766e;
+    border-radius: 7px;
+    padding: 16px;
+    margin: 12px 0;
+    line-height: 1.6;
+}
+
+.suggestion p {
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.note {
+    color: #85948f;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.empty {
+    padding: 22px;
+    color: #85948f;
+    text-align: center;
+}
+
+.chart-scroll {
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #0f766e #e8f2ef;
+}
+
+.chart-scroll::-webkit-scrollbar { width: 7px; }
+
+.chart-scroll::-webkit-scrollbar-thumb {
+    background: #0f766e;
+    border-radius: 10px;
+}
+
+.chart-scroll::-webkit-scrollbar-track {
+    background: #e8f2ef;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1100px) {
+    .summary { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 850px) {
+    .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 15px;
+    }
+
+    .brand {
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+    }
+
+    .sidebar nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .nav-btn { width: auto; margin: 0; }
+    .logout { margin-top: 12px; }
+    .main { margin-left: 0; padding: 18px; }
+    .two-columns { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    .summary { grid-template-columns: 1fr; }
+    .topbar { flex-wrap: wrap; }
+    .topbar h1 { font-size: 22px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+
+    <div class="brand">
+        <h2>Hotel Buffet</h2>
+        <p>Manager Management System</p>
+    </div>
+
+    <nav>
+        <button class="nav-btn active"
+                data-page="dashboard"
+                onclick="showPage('dashboard')">
+            ◫ ダッシュボード / Dashboard
+        </button>
+
+        <button class="nav-btn"
+                data-page="analytics"
+                onclick="showPage('analytics')">
+            ▥ 食品分析 / Analytics
+        </button>
+
+        <button class="nav-btn"
+                data-page="records"
+                onclick="showPage('records')">
+            ▤ 管理記録 / Records
+        </button>
+
+        <button class="nav-btn"
+                data-page="planning"
+                onclick="showPage('planning')">
+            ◇ 準備計画 / Planning
+        </button>
+    </nav>
+
+    <a class="logout" href="/logout">
+        ログアウト / Logout
+    </a>
+
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+    <header class="topbar">
+        <div>
+            <h1 id="pageTitle">ダッシュボード / Dashboard</h1>
+            <p class="subtitle">
+                Buffet Management &amp; Food Analysis
+            </p>
+        </div>
+
+        <span class="demo-badge">
+            サンプルデータ / Sample Data
+        </span>
+    </header>
+
+    <!-- SHARED DATE FILTER -->
+    <div class="filter">
+
+        <strong>期間 / Period:</strong>
+
+        <select id="period">
+            <option value="daily">日別 / Daily</option>
+            <option value="monthly">月別 / Monthly</option>
+            <option value="yearly">年別 / Yearly</option>
+        </select>
+
+        <label for="reportDate">日付 / Date:</label>
+        <input type="date" id="reportDate">
+
+        <span class="tag" id="periodLabel">
+            Daily sample report
+        </span>
+
+    </div>
+
+    <!-- PAGE 1: DASHBOARD -->
+    <div id="dashboard" class="page active">
+
+        <p class="page-description">
+            主要指標 / Key Performance Indicators
+        </p>
+
+        <div class="summary">
+
+            <div class="card">
+                <h3>初期準備量 / Initial Preparation</h3>
+                <div class="number" id="preparationValue">—</div>
+            </div>
+
+            <div class="card">
+                <h3>補充量 / Refill Amount</h3>
+                <div class="number" id="refillValue">—</div>
+            </div>
+
+            <div class="card">
+                <h3>推定消費量 / Estimated Consumption</h3>
+                <div class="number" id="consumptionValue">—</div>
+            </div>
+
+            <div class="card">
+                <h3>廃棄量 / Waste Amount</h3>
+                <div class="number" id="wasteValue">—</div>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <h2 class="section-title">
+                ダッシュボードについて / About Dashboard
+            </h2>
+
+            <p>
+                このダッシュボードでは、選択した期間の
+                食品の準備量、補充量、消費量、廃棄量を確認できます。
+            </p>
+
+            <p>
+                This dashboard provides an overview of food preparation,
+                refills, consumption, and waste for the selected period.
+            </p>
+
+            <p class="note">
+                詳細なグラフは「分析」で確認できます。
+                / Detailed charts are available under Analytics.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- PAGE 2: ANALYTICS -->
+    <div id="analytics" class="page">
+
+        <p class="page-description">
+            料理別・時間帯別の消費分析
+            / Consumption analysis by food and time
+        </p>
+
+        <div class="filter">
+            <label for="analyticsFoodFilter">
+                料理を選択 / Select Food:
+            </label>
+
+            <select id="analyticsFoodFilter">
+                <option value="all">すべて / All Foods</option>
+                <option value="Roast Beef">Roast Beef</option>
+                <option value="Scrambled Eggs">Scrambled Eggs</option>
+                <option value="Fresh Salad">Fresh Salad</option>
+            </select>
+        </div>
+
+        <div class="two-columns">
+
+            <section class="card">
+                <h2 class="section-title">
+                    料理別消費量 / Consumption by Food
+                </h2>
+                <div id="foodConsumptionChart" class="chart-scroll"></div>
+            </section>
+
+            <section class="card">
+                <h2 class="section-title">
+                    時間帯別消費量 / Consumption by Time
+                </h2>
+                <div id="timeConsumptionChart" class="chart-scroll"></div>
+            </section>
+
+        </div>
+
+        <section class="card">
+
+            <h2 class="section-title">
+                消費ランキング / Food Consumption Ranking
+            </h2>
+
+            <div class="filter">
+                <label for="sortRanking">
+                    並び替え / Sort by:
+                </label>
+
+                <select id="sortRanking">
+                    <option value="consumption">
+                        消費量が多い順 / Highest Consumption
+                    </option>
+                    <option value="depletion">
+                        なくなる速さ順 / Fastest Depletion
+                    </option>
+                </select>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>順位 / Rank</th>
+                            <th>料理 / Food</th>
+                            <th>消費量 / Consumption</th>
+                            <th>なくなるまでの時間 / Depletion Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h2 class="section-title">
+                売上・消費分析 / Sales &amp; Consumption Analysis
+            </h2>
+
+            <div class="two-columns">
+
+                <div class="suggestion">
+                    <strong>消費量 / Consumption</strong>
+                    <p>センサーの重量変化などから推定する量</p>
+                    <p>
+                        Estimated amount based on weight changes
+                        and other records.
+                    </p>
+                </div>
+
+                <div class="suggestion">
+                    <strong>売上 / Sales</strong>
+                    <p>POSシステムなどの販売データが必要</p>
+                    <p>
+                        Requires sales data from a POS system
+                        or another source.
+                    </p>
+                </div>
+
+            </div>
+
+            <p class="note">
+                ※ 消費量と売上は同じ意味ではありません。
+                Consumption and sales are not the same.
+            </p>
+
+        </section>
+
+    </div>
+
+    <!-- PAGE 3: RECORDS -->
+    <!-- RECORD SEARCH & TIME FILTER -->
+    
+    <div id="records" class="page">
+    <div class="filter">
+
+        <label for="recordSearch">
+            料理検索 / Search Food:
+        </label>
+
+        <input
+            type="text"
+            id="recordSearch"
+            placeholder="Search food name..."
+        >
+
+        <label for="startTime">
+            開始時間 / From:
+        </label>
+
+        <input type="time" id="startTime">
+
+        <label for="endTime">
+            終了時間 / To:
+        </label>
+
+        <input type="time" id="endTime">
+        <label for="recordSort">
+            並び替え / Sort:
+        </label>
+
+        <select id="recordSort">
+            <option value="newest">
+                新しい順 / Newest First
+            </option>
+
+            <option value="oldest">
+                古い順 / Oldest First
+            </option>
+        </select>
+        <button type="button" id="clearRecordSearch">
+            Clear
+        </button>
+
+    </div>
+        <p class="page-description">
+            料理管理・補充履歴・廃棄履歴
+            / Food management, refill history and waste history
+        </p>
+
+        <section class="card">
+
+            <h2 class="section-title">
+                料理別管理データ / Food Management Records
+            </h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>料理 / Food</th>
+                            <th>初期量 / Initial</th>
+                            <th>補充量 / Refill</th>
+                            <th>残量 / Remaining</th>
+                            <th>廃棄量 / Waste</th>
+                        </tr>
+                    </thead>
+                    <tbody id="foodRecordsTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h2 class="section-title">
+                補充履歴 / Refill History
+            </h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>時間 / Time</th>
+                            <th>料理 / Food</th>
+                            <th>補充量 / Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="refillHistoryTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h2 class="section-title">
+                廃棄履歴 / Food Waste History
+            </h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>時間 / Time</th>
+                            <th>料理 / Food</th>
+                            <th>廃棄量 / Waste Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="wasteHistoryTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- PAGE 4: PLANNING -->
+    <div id="planning" class="page">
+
+        <p class="page-description">
+            準備量の改善提案 / Preparation Recommendations
+        </p>
+
+        <section class="card">
+
+            <h2 class="section-title">
+                準備量の参考 / Preparation Planning
+            </h2>
+
+            <div id="preparationSuggestions"></div>
+
+        </section>
+
+    </div>
+
+    <p class="note">
+        ※ 画面内の数値はサンプルデータです。
+        実際のセンサーデータではありません。
+        <br>
+        All values are sample data, not actual sensor records.
+        Waste must be recorded separately.
+    </p>
+    </main>
+
+<script>
+
+/* ==========================================
+   SAMPLE DATA
+========================================== */
+
+const reportData = {
+
+    daily: {
+        preparation: 50,
+        refill: 12,
+        consumption: 45,
+        waste: 5,
+
+        foods: [
+            {
+                name: "Roast Beef",
+                consumption: 9,
+                depletion: 90,
+                initial: 15,
+                refill: 4,
+                remaining: 2,
+                waste: 1
+            },
+            {
+                name: "Scrambled Eggs",
+                consumption: 7,
+                depletion: 120,
+                initial: 12,
+                refill: 3,
+                remaining: 1,
+                waste: 1
+            },
+            {
+                name: "Fresh Salad",
+                consumption: 5.5,
+                depletion: 60,
+                initial: 10,
+                refill: 2,
+                remaining: 1,
+                waste: 3
+            }
+        ],
+
+        hours: [
+            {time: "08:00 - 10:00", amount: 5},
+            {time: "10:00 - 12:00", amount: 9},
+            {time: "12:00 - 14:00", amount: 14}
+        ],
+
+        refills: [
+            {time: "09:30", food: "Roast Beef", amount: 3},
+            {time: "10:15", food: "Scrambled Eggs", amount: 2},
+            {time: "11:00", food: "Fresh Salad", amount: 1}
+        ],
+
+        wastes: [
+            {time: "13:00", food: "Roast Beef", amount: 1},
+            {time: "14:00", food: "Fresh Salad", amount: 3}
+        ],
+
+        suggestions: [
+            {
+                food: "Fresh Salad",
+                jp: "廃棄量が多いため、次回の準備量を見直しましょう。",
+                en: "High waste was recorded. Review the next preparation amount."
+            },
+            {
+                food: "Roast Beef",
+                jp: "消費量が多いため、早めの補充を準備しましょう。",
+                en: "Consumption was high. Prepare refills earlier."
+            }
+        ]
+    },
+
+    monthly: {
+        preparation: 1200,
+        refill: 280,
+        consumption: 1050,
+        waste: 90,
+
+        foods: [
+            {name:"Roast Beef", consumption:280, depletion:85, initial:360, refill:90, remaining:35, waste:20},
+            {name:"Scrambled Eggs", consumption:220, depletion:110, initial:300, refill:70, remaining:25, waste:25},
+            {name:"Fresh Salad", consumption:180, depletion:55, initial:250, refill:60, remaining:15, waste:45}
+        ],
+
+        hours: [
+            {time:"08:00 - 10:00", amount:140},
+            {time:"10:00 - 12:00", amount:300},
+            {time:"12:00 - 14:00", amount:420}
+        ],
+
+        refills: [
+            {time:"09:30", food:"Roast Beef", amount:90},
+            {time:"10:15", food:"Scrambled Eggs", amount:70},
+            {time:"11:00", food:"Fresh Salad", amount:60}
+        ],
+
+        wastes: [
+            {time:"13:00", food:"Roast Beef", amount:20},
+            {time:"14:00", food:"Fresh Salad", amount:45},
+            {time:"14:30", food:"Scrambled Eggs", amount:25}
+        ],
+
+        suggestions: [
+            {
+                food:"Fresh Salad",
+                jp:"月間の廃棄量が多いため、日々の準備量を見直しましょう。",
+                en:"Monthly waste was high. Review the daily preparation amount."
+            },
+            {
+                food:"Roast Beef",
+                jp:"月間の消費量が多いため、提供量と補充計画を確認しましょう。",
+                en:"Monthly consumption was high. Review serving amounts and refill planning."
+            }
+        ]
+    },
+
+    yearly: {
+        preparation: 14000,
+        refill: 3200,
+        consumption: 12500,
+        waste: 1100,
+
+        foods: [
+            {name:"Roast Beef", consumption:3200, depletion:80, initial:4200, refill:1100, remaining:350, waste:250},
+            {name:"Scrambled Eggs", consumption:2700, depletion:105, initial:3600, refill:900, remaining:300, waste:300},
+            {name:"Fresh Salad", consumption:2100, depletion:50, initial:3000, refill:700, remaining:200, waste:550}
+        ],
+
+        hours: [
+            {time:"08:00 - 10:00", amount:1800},
+            {time:"10:00 - 12:00", amount:3500},
+            {time:"12:00 - 14:00", amount:4900}
+        ],
+
+        refills: [
+            {time:"09:30", food:"Roast Beef", amount:1100},
+            {time:"10:15", food:"Scrambled Eggs", amount:900},
+            {time:"11:00", food:"Fresh Salad", amount:700}
+        ],
+
+        wastes: [
+            {time:"13:00", food:"Roast Beef", amount:250},
+            {time:"14:00", food:"Fresh Salad", amount:550},
+            {time:"14:30", food:"Scrambled Eggs", amount:300}
+        ],
+
+        suggestions: [
+            {
+                food:"Fresh Salad",
+                jp:"年間の廃棄傾向を確認し、仕入れ量や準備量を調整しましょう。",
+                en:"Review the yearly waste trend and adjust purchasing and preparation amounts."
+            },
+            {
+                food:"Roast Beef",
+                jp:"年間の消費傾向を参考に、必要な準備量を計画しましょう。",
+                en:"Use yearly consumption trends to plan preparation amounts."
+            }
+        ]
+    }
+};
+
+/* DAILY DATE-SPECIFIC SAMPLE DATA */
+
+const dailySamples = {
+
+    "2026-11-24": reportData.daily,
+
+    "2026-11-23": {
+        ...reportData.daily,
+        preparation: 46,
+        refill: 9,
+        consumption: 39,
+        waste: 4,
+
+        foods: [
+            {name:"Roast Beef", consumption:8, depletion:100, initial:14, refill:3, remaining:2, waste:1},
+            {name:"Scrambled Eggs", consumption:6, depletion:135, initial:11, refill:2, remaining:2, waste:1},
+            {name:"Fresh Salad", consumption:4, depletion:75, initial:9, refill:2, remaining:1, waste:2}
+        ],
+
+        hours: [
+            {time:"08:00 - 10:00", amount:4},
+            {time:"10:00 - 12:00", amount:8},
+            {time:"12:00 - 14:00", amount:12}
+        ],
+
+        refills: [
+            {time:"09:45", food:"Roast Beef", amount:3},
+            {time:"10:30", food:"Scrambled Eggs", amount:2},
+            {time:"11:20", food:"Fresh Salad", amount:2}
+        ],
+
+        wastes: [
+            {time:"13:20", food:"Roast Beef", amount:1},
+            {time:"14:10", food:"Fresh Salad", amount:2}
+        ],
+
+        suggestions: [
+            {
+                food:"Fresh Salad",
+                jp:"廃棄量を確認し、次回の準備量を調整しましょう。",
+                en:"Review waste and adjust the next preparation amount."
+            },
+            {
+                food:"Roast Beef",
+                jp:"消費量を確認し、補充のタイミングを調整しましょう。",
+                en:"Review consumption and adjust refill timing."
+            }
+        ]
+    },
+
+    "2026-11-22": {
+        ...reportData.daily,
+        preparation: 42,
+        refill: 7,
+        consumption: 34,
+        waste: 6,
+
+        foods: [
+            {name:"Roast Beef", consumption:6, depletion:115, initial:13, refill:2, remaining:3, waste:2},
+            {name:"Scrambled Eggs", consumption:5, depletion:150, initial:10, refill:2, remaining:2, waste:1},
+            {name:"Fresh Salad", consumption:3.5, depletion:90, initial:8, refill:1, remaining:1, waste:3}
+        ],
+
+        hours: [
+            {time:"08:00 - 10:00", amount:3},
+            {time:"10:00 - 12:00", amount:7},
+            {time:"12:00 - 14:00", amount:10}
+        ],
+
+        refills: [
+            {time:"10:00", food:"Roast Beef", amount:2},
+            {time:"10:40", food:"Scrambled Eggs", amount:2},
+            {time:"11:30", food:"Fresh Salad", amount:1}
+        ],
+
+        wastes: [
+            {time:"13:10", food:"Roast Beef", amount:2},
+            {time:"14:20", food:"Fresh Salad", amount:3},
+            {time:"14:30", food:"Scrambled Eggs", amount:1}
+        ],
+
+        suggestions: [
+            {
+                food:"Fresh Salad",
+                jp:"廃棄量が多いため、準備量を少なくすることを検討しましょう。",
+                en:"Waste was high. Consider preparing a smaller amount."
+            },
+            {
+                food:"Roast Beef",
+                jp:"消費の状況に合わせて補充量を調整しましょう。",
+                en:"Adjust refill amounts based on consumption."
+            }
+        ]
+    }
+};
+/* ==========================================
+   SIDEBAR NAVIGATION
+========================================== */
+
+const pageTitles = {
+    dashboard: "ダッシュボード / Dashboard",
+    analytics: "食品分析 / Food Analytics",
+    records: "食品管理記録 / Food Management Records",
+    planning: "準備計画 / Preparation Planning"
+};
+
+function showPage(pageId) {
+
+    const selected = document.getElementById(pageId);
+
+    if (!selected) return;
+
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    selected.classList.add("active");
+
+    document.querySelectorAll(".nav-btn").forEach(button => {
+        const isActive = button.dataset.page === pageId;
+
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-current", isActive ? "page" : "false");
+    });
+
+    document.getElementById("pageTitle").textContent =
+        pageTitles[pageId];
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+/* ==========================================
+   REPORT RENDERING
+========================================== */
+
+function fmt(value) {
+    return Number(value).toLocaleString();
+}
+
+function setMetric(id, value) {
+    document.getElementById(id).innerHTML =
+        fmt(value) + ' <span class="unit">kg</span>';
+}
+
+function renderRows(id, rows) {
+
+    const tbody = document.getElementById(id);
+    tbody.innerHTML = "";
+
+    rows.forEach(values => {
+
+        const tr = document.createElement("tr");
+
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+    });
+}
+
+function renderBars(id, items, labelKey, valueKey, barClass = "") {
+
+    const container = document.getElementById(id);
+    container.innerHTML = "";
+
+    if (items.length === 0) {
+        container.textContent =
+            "データがありません / No data available";
+        return;
+    }
+
+    const max = Math.max(
+        ...items.map(item => item[valueKey]),
+        1
+    );
+
+    items.forEach(item => {
+
+        const row = document.createElement("div");
+        row.className = "bar-row";
+
+        const label = document.createElement("div");
+        label.className = "bar-label";
+
+        const name = document.createElement("span");
+        name.textContent = item[labelKey];
+
+        const value = document.createElement("strong");
+        value.textContent = fmt(item[valueKey]) + " kg";
+
+        label.append(name, value);
+
+        const background = document.createElement("div");
+        background.className = "bar-background";
+
+        const bar = document.createElement("div");
+        bar.className = "bar " + barClass;
+
+        bar.style.width =
+            (item[valueKey] / max * 100) + "%";
+
+        background.appendChild(bar);
+        row.append(label, background);
+        container.appendChild(row);
+    });
+}
+
+function renderRanking(foods) {
+
+    const mode = document.getElementById("sortRanking").value;
+
+    const sorted = [...foods].sort((a, b) => {
+
+        if (mode === "consumption") {
+            return b.consumption - a.consumption;
+        }
+
+        return a.depletion - b.depletion;
+    });
+
+    renderRows(
+        "rankingTable",
+        sorted.map((food, index) => [
+            index + 1,
+            food.name,
+            fmt(food.consumption) + " kg",
+            food.depletion + " minutes"
+        ])
+    );
+}
+
+function renderSuggestions(items) {
+
+    const container =
+        document.getElementById("preparationSuggestions");
+
+    container.innerHTML = "";
+
+    items.forEach(item => {
+
+        const card = document.createElement("div");
+        card.className = "suggestion";
+
+        const title = document.createElement("strong");
+        title.textContent = item.food;
+
+        const jp = document.createElement("p");
+        jp.textContent = item.jp;
+
+        const en = document.createElement("p");
+        en.textContent = item.en;
+
+        card.append(title, jp, en);
+        container.appendChild(card);
+    });
+}
+
+/* ==========================================
+   NO DATA
+========================================== */
+
+function showNoData(date) {
+
+    document.getElementById("periodLabel").textContent =
+        "データなし / No sample data";
+
+    [
+        "preparationValue",
+        "refillValue",
+        "consumptionValue",
+        "wasteValue"
+    ].forEach(id => {
+        document.getElementById(id).innerHTML =
+            '— <span class="unit">kg</span>';
+    });
+
+    [
+        "foodConsumptionChart",
+        "timeConsumptionChart",
+        "preparationSuggestions"
+    ].forEach(id => {
+
+        document.getElementById(id).textContent =
+            date + " のサンプルデータはありません。"
+            + " / No demo data for this date."
+            + " Choose Nov 22, 23, or 24, 2026.";
+    });
+
+    [
+        "foodRecordsTable",
+        "refillHistoryTable",
+        "wasteHistoryTable",
+        "rankingTable"
+    ].forEach(id => {
+
+        const tbody = document.getElementById(id);
+        tbody.innerHTML = "";
+
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+
+        td.colSpan = 5;
+        td.textContent = "データなし / No sample data";
+        td.className = "empty";
+
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    });
+}
+
+/* ==========================================
+   UPDATE ALL REPORT SECTIONS
+========================================== */
+/* ==========================================
+   RECORD SEARCH & TIME FILTER
+========================================== */
+
+function searchRecords() {
+
+    const keyword = document
+        .getElementById("recordSearch")
+        .value.toLowerCase()
+        .trim();
+
+    const startTime =
+        document.getElementById("startTime").value;
+
+    const endTime =
+        document.getElementById("endTime").value;
+
+    const tableIds = [
+        "foodRecordsTable",
+        "refillHistoryTable",
+        "wasteHistoryTable"
+    ];
+
+    tableIds.forEach(id => {
+
+        const tbody = document.getElementById(id);
+        const rows = tbody.querySelectorAll("tr");
+
+        rows.forEach(row => {
+
+            const text = row.textContent.toLowerCase();
+
+            let matchesKeyword =
+                text.includes(keyword);
+
+            let matchesTime = true;
+
+            // Time filter applies to history tables
+            if (
+                id === "refillHistoryTable" ||
+                id === "wasteHistoryTable"
+            ) {
+
+                const rowTime = row.cells[0]?.textContent.trim();
+
+                if (startTime && rowTime < startTime) {
+                    matchesTime = false;
+                }
+
+                if (endTime && rowTime > endTime) {
+                    matchesTime = false;
+                }
+            }
+
+            row.style.display =
+                matchesKeyword && matchesTime ? "" : "none";
+
+        });
+
+    });
+}
+
+/* ==========================================
+   RECORD SORTING
+========================================== */
+
+function sortRecords() {
+
+    const sortOrder =
+        document.getElementById("recordSort").value;
+
+    const tableIds = [
+        "refillHistoryTable",
+        "wasteHistoryTable"
+    ];
+
+    tableIds.forEach(id => {
+
+        const tbody = document.getElementById(id);
+
+        if (!tbody) return;
+
+        const rows = Array.from(
+            tbody.querySelectorAll("tr")
+        );
+
+        rows.sort((a, b) => {
+
+            const timeA = a.cells[0].textContent.trim();
+            const timeB = b.cells[0].textContent.trim();
+
+            if (sortOrder === "newest") {
+                return timeB.localeCompare(timeA);
+            }
+
+            return timeA.localeCompare(timeB);
+
+        });
+
+        rows.forEach(row => tbody.appendChild(row));
+
+    });
+}
+
+function updateReport() {
+
+    const period = document.getElementById("period").value;
+    const date = document.getElementById("reportDate").value;
+
+    let data;
+
+    if (period === "daily") {
+
+        data = dailySamples[date];
+
+        if (!data) {
+            showNoData(date);
+            return;
+        }
+
+        document.getElementById("periodLabel").textContent =
+            "日別サンプル / Daily sample: " + date;
+
+    } else if (period === "monthly") {
+
+        data = reportData.monthly;
+
+        document.getElementById("periodLabel").textContent =
+            "月別サンプル（期間別ではありません） / Monthly sample (not date-specific): "
+            + date.slice(0, 7);
+
+    } else {
+
+        data = reportData.yearly;
+
+        document.getElementById("periodLabel").textContent =
+            "年別サンプル（期間別ではありません） / Yearly sample (not date-specific): "
+            + date.slice(0, 4);
+    }
+
+    // DASHBOARD
+    setMetric("preparationValue", data.preparation);
+    setMetric("refillValue", data.refill);
+    setMetric("consumptionValue", data.consumption);
+    setMetric("wasteValue", data.waste);
+
+    // ANALYTICS FOOD FILTER
+    const selectedFood =
+        document.getElementById("analyticsFoodFilter").value;
+
+    const filteredFoods = selectedFood === "all"
+        ? data.foods
+        : data.foods.filter(food => food.name === selectedFood);
+
+    // FOOD CONSUMPTION CHART
+    renderBars(
+        "foodConsumptionChart",
+        filteredFoods,
+        "name",
+        "consumption"
+    );
+
+    // TIME CONSUMPTION CHART
+    renderBars(
+        "timeConsumptionChart",
+        data.hours,
+        "time",
+        "amount",
+        "hour-bar"
+    );
+
+    // FOOD RANKING
+    renderRanking(filteredFoods);
+
+    // FOOD RECORDS
+    renderRows(
+        "foodRecordsTable",
+        data.foods.map(food => [
+            food.name,
+            fmt(food.initial) + " kg",
+            fmt(food.refill) + " kg",
+            fmt(food.remaining) + " kg",
+            fmt(food.waste) + " kg"
+        ])
+    );
+
+    // REFILL HISTORY
+    renderRows(
+        "refillHistoryTable",
+        data.refills.map(item => [
+            item.time,
+            item.food,
+            fmt(item.amount) + " kg"
+        ])
+    );
+
+    // WASTE HISTORY
+    renderRows(
+        "wasteHistoryTable",
+        data.wastes.map(item => [
+            item.time,
+            item.food,
+            fmt(item.amount) + " kg"
+        ])
+    );
+
+    // PLANNING
+    renderSuggestions(data.suggestions);
+    // Apply sorting and filters
+    sortRecords();
+    searchRecords();
+}
+
+/* ==========================================
+   EVENT LISTENERS
+========================================== */
+
+document
+    .getElementById("recordSearch")
+    .addEventListener("input", searchRecords);
+
+document
+    .getElementById("startTime")
+    .addEventListener("change", searchRecords);
+
+document
+    .getElementById("endTime")
+    .addEventListener("change", searchRecords);
+
+document
+    .getElementById("recordSort")
+    .addEventListener("change", function() {
+
+        sortRecords();
+        searchRecords();
+
+    });
+
+document
+    .getElementById("clearRecordSearch")
+    .addEventListener("click", function() {
+
+        document.getElementById("recordSearch").value = "";
+        document.getElementById("startTime").value = "";
+        document.getElementById("endTime").value = "";
+
+        searchRecords();
+
+    });
+/* ==========================================
+   INITIALIZATION
+========================================== */
+
+document.getElementById("reportDate").value =
+    "2026-11-24";
+
+updateReport();
+
+showPage("dashboard");
+
+</script>
+
+</body>
+</html>
