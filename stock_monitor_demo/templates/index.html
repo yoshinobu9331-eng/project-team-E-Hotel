@@ -1,55 +1,1382 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>在庫重量モニター</title>
-  <style>
-    body { font-family: sans-serif; margin: 24px; background: #f5f6f8; color: #222; }
-    h1 { margin-bottom: 8px; }
-    .note { color: #555; margin-bottom: 20px; }
-    .error { background: #ffe1e1; padding: 12px; border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; background: white; }
-    th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
-    th { background: #e9edf2; }
-    tr.warning { background: #fff0f0; }
-    .status { font-weight: bold; }
-    .warning .status { color: #c00; }
-    button { padding: 8px 12px; cursor: pointer; }
-    @media (max-width: 700px) { body { margin: 10px; } table { font-size: 13px; } th, td { padding: 7px; } }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在庫重量モニター | Chef Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #f5f6f8;
+            color: #222;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .note {
+            color: #555;
+            margin-bottom: 20px;
+        }
+
+        .error {
+            background: #ffe1e1;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        /* Sensor Monitoring Table */
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #e9edf2;
+        }
+
+        tr.warning {
+            background: #fff0f0;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .warning .status {
+            color: #c00;
+        }
+
+        button {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        /* Sensor Search and Filter */
+
+        .sensor-toolbar {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .sensor-toolbar input {
+            flex: 2;
+            min-width: 0;
+        }
+
+        .sensor-toolbar select {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            background: white;
+        }
+
+        .sensor-toolbar select {
+            cursor: pointer;
+        }
+
+        .empty-message {
+            color: #777;
+        }
+
+        /* Food Registration */
+
+        .register-section {
+            background: white;
+            padding: 20px;
+            margin-top: 25px;
+            border-radius: 10px;
+        }
+
+        .register-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .register-form input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        .register-form button {
+            background: #287a61;
+            color: white;
+            border: none;
+        }
+
+        .food-list {
+            margin-top: 20px;
+        }
+
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f5f6f8;
+            padding: 12px;
+            margin-top: 8px;
+            border-radius: 6px;
+            gap: 12px;
+        }
+
+        .food-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .edit-button {
+            background: #287a61;
+            color: white;
+            border: none;
+        }
+
+        .delete-button {
+            background: #c0392b;
+            color: white;
+            border: none;
+        }
+
+        /* Responsive Design */
+
+        @media (max-width: 700px) {
+            body {
+                margin: 10px;
+            }
+
+            table {
+                font-size: 13px;
+            }
+
+            th, td {
+                padding: 7px;
+            }
+
+            .sensor-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .sensor-toolbar input,
+            .sensor-toolbar select {
+                width: 100%;
+            }
+
+            .register-form {
+                flex-direction: column;
+            }
+
+            .register-form input,
+            .register-form button {
+                width: 100%;
+            }
+
+            .food-item {
+                flex-wrap: wrap;
+            }
+        }
+
+
+      /* ==================================
+        Dashboard Summary Cards
+      ================================== */
+
+      .dashboard-summary {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 15px;
+          margin: 20px 0;
+      }
+
+      .summary-card {
+          background: white;
+          padding: 20px;
+          border-radius: 12px;
+          border: 1px solid #e5e7eb;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      }
+
+      .summary-card h3 {
+          font-size: 15px;
+          color: #555;
+          margin: 0 0 12px;
+      }
+
+      .summary-card p {
+          font-size: 32px;
+          font-weight: bold;
+          margin: 0;
+      }
+
+      .total-card {
+          border-left: 5px solid #64748b;
+      }
+
+      .normal-card {
+          border-left: 5px solid #16a34a;
+      }
+
+      .warning-card {
+          border-left: 5px solid #dc2626;
+      }
+
+      .waiting-card {
+          border-left: 5px solid #d97706;
+      }
+
+      .total-card p {
+          color: #334155;
+      }
+
+      .normal-card p {
+          color: #16a34a;
+      }
+
+      .warning-card p {
+          color: #dc2626;
+      }
+
+      .waiting-card p {
+          color: #d97706;
+      }
+
+      /* Tablet */
+
+      @media (max-width: 900px) {
+          .dashboard-summary {
+              grid-template-columns: repeat(2, 1fr);
+          }
+      }
+
+      /* Mobile */
+
+      @media (max-width: 480px) {
+          .dashboard-summary {
+              grid-template-columns: 1fr;
+          }
+      }
+
+    /* Refill Alert Notification */
+
+    .refill-alert {
+        background: #fee2e2;
+        border-left: 5px solid #dc2626;
+        color: #991b1b;
+        padding: 16px 20px;
+        border-radius: 10px;
+        margin: 20px 0;
+    }
+
+    .refill-alert p {
+        margin: 8px 0 0;
+    }
+
+
+    /* ==================================
+      EMERALD GREEN DASHBOARD THEME
+    ================================== */
+
+    :root {
+        --primary: #0f766e;
+        --primary-dark: #115e59;
+        --primary-light: #ccfbf1;
+        --background: #f8fafc;
+        --surface: #ffffff;
+        --text-primary: #1f2937;
+        --text-secondary: #64748b;
+        --border: #e2e8f0;
+    }
+
+    /* Main Dashboard */
+
+    body {
+        margin: 24px;
+        background: var(--background);
+        color: var(--text-primary);
+        font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    /* Dashboard Title */
+
+    h1 {
+        color: var(--primary-dark);
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    h2 {
+        color: var(--primary-dark);
+    }
+
+    /* Summary Cards */
+
+    .summary-card {
+        background: var(--surface);
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 4px 16px rgba(15, 118, 110, 0.06);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .summary-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(15, 118, 110, 0.12);
+    }
+
+    .summary-card h3 {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+
+    .summary-card p {
+        font-size: 34px;
+        font-weight: 700;
+    }
+
+    /* Sensor Search */
+
+    .sensor-toolbar {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    /* Inputs */
+
+    .search-input,
+    .register-form input {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .search-input:focus,
+    .register-form input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    /* Sensor Table */
+
+    .table-container {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow-x: auto;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+    }
+
+    table {
+        background: var(--surface);
+    }
+
+    th {
+        background: #e6f4f1;
+        color: var(--primary-dark);
+        font-weight: 600;
+    }
+
+    tbody tr:hover {
+        background: #f0fdfa;
+    }
+
+    tr.warning {
+        background: #fff1f2;
+    }
+
+    tr.warning:hover {
+        background: #ffe4e6;
+    }
+
+    /* Buttons */
+
+    button {
+        border: 1px solid var(--border);
+        background: #f0fdfa;
+        color: var(--primary-dark);
+        font-weight: 600;
+        transition: background 0.2s;
+    }
+
+    button:hover {
+        background: var(--primary-light);
+    }
+
+    button:focus-visible {
+        outline: 3px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    /* Food Registration */
+
+    .register-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+    }
+
+    .register-form button,
+    .edit-button {
+        background: var(--primary);
+        color: white;
+        border: none;
+    }
+
+    .register-form button:hover,
+    .edit-button:hover {
+        background: var(--primary-dark);
+    }
+
+    .delete-button {
+        background: #dc2626;
+        color: white;
+        border: none;
+    }
+
+    .delete-button:hover {
+        background: #b91c1c;
+    }
+
+    /* Refill Warning */
+
+    .refill-alert {
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+    }
+
+    /* Mobile */
+
+    @media (max-width: 700px) {
+        body {
+            margin: 12px;
+        }
+
+        h1 {
+            font-size: 23px;
+        }
+
+        .summary-card {
+            padding: 18px;
+        }
+    }
+
+
+    </style>
 </head>
+
 <body>
-  <h1>在庫重量モニター</h1>
-  <div class="note">この画面は数秒ごとに自動更新されます。</div>
-  {% if error %}<div class="error">Excel読み込みエラー：{{ error }}</div>{% endif %}
-  <table>
-    <thead><tr>
-      <th>商品名</th><th>型番</th><th>価格</th><th>現在重量</th>
-      <th>通知基準</th><th>状態</th><th>操作</th>
-    </tr></thead>
-    <tbody>
-    {% for p in rows %}
-      <tr id="row-{{ p.sensor_id }}" class="{{ 'warning' if p.alert else '' }}">
-        <td>{{ p.name }}</td>
-        <td>{{ p.model }}</td>
-        <td>{{ "{:,.0f}".format(p.price|float) }}円</td>
-        <td>{% if p.weight is not none %}{{ "%.1f"|format(p.weight) }} g{% else %}未受信{% endif %}</td>
-        <td>{{ "%.1f"|format(p.threshold) }} g</td>
-        <td class="status">{% if p.alert %}補充してください{% elif p.weight is none %}データ待ち{% else %}正常{% endif %}</td>
-        <td><button onclick="resetAlert('{{ p.sensor_id }}')">通知を解除</button></td>
-      </tr>
-    {% else %}
-      {% if not error %}<tr><td colspan="7">Excelに商品データがありません。</td></tr>{% endif %}
-    {% endfor %}
-    </tbody>
-  </table>
-<script>
-async function resetAlert(id) {
-  await fetch('/api/reset/' + encodeURIComponent(id), {method: 'POST'});
-  location.reload();
-}
-setTimeout(() => location.reload(), 3000);
-</script>
+
+    <!-- Dashboard Title -->
+
+    <h1>在庫重量モニター</h1>
+
+    <div class="note">
+        センサー重量は自動更新されます。
+    </div>
+
+    <!-- Excel Error -->
+
+    {% if error %}
+    <div class="error">
+        Excel読み込みエラー：{{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Refill Alert Notification -->
+    <div id="refillAlert" class="refill-alert" style="display: none;">
+        <strong>⚠️ Refill Alert!</strong>
+        <p id="refillMessage"></p>
+    </div>
+
+
+
+    <!-- ================================== -->
+    <!-- Dashboard Summary Cards -->
+    <!-- ================================== -->
+
+    <section class="dashboard-summary">
+
+        <div class="summary-card total-card">
+            <h3>Total Foods</h3>
+            <p id="totalFoods">0</p>
+        </div>
+
+        <div class="summary-card normal-card">
+            <h3>Normal</h3>
+            <p id="normalFoods">0</p>
+        </div>
+
+        <div class="summary-card warning-card">
+            <h3>Refill Needed</h3>
+            <p id="warningFoods">0</p>
+        </div>
+
+        <div class="summary-card waiting-card">
+            <h3>Waiting</h3>
+            <p id="waitingFoods">0</p>
+        </div>
+
+    </section>
+
+
+    <!-- ================================== -->
+    <!-- Sensor Search and Status Filter -->
+    <!-- ================================== -->
+
+    <div class="sensor-toolbar">
+
+        <input
+            type="text"
+            id="sensorSearch"
+            class="search-input"
+            placeholder="商品名・型番で検索..."
+            oninput="filterSensorTable()"
+        >
+
+        <select
+            id="statusFilter"
+            class="search-input"
+            onchange="filterSensorTable()"
+        >
+            <option value="all">すべて</option>
+            <option value="normal">正常</option>
+            <option value="warning">補充してください</option>
+            <option value="waiting">データ待ち</option>
+        </select>
+
+    </div>
+
+
+    <!-- ================================== -->
+    <!-- Sensor Monitoring Table -->
+    <!-- ================================== -->
+
+    <div class="table-container">
+
+        <table id="sensorTable">
+
+            <thead>
+                <tr>
+                    <th>商品名</th>
+                    <th>型番</th>
+                    <th>価格</th>
+                    <th>現在重量</th>
+                    <th>通知基準</th>
+                    <th>状態</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for p in rows %}
+
+                <tr
+                    id="row-{{ p.sensor_id }}"
+                    class="{{ 'warning' if p.alert else '' }}"
+                >
+
+                    <td>{{ p.name }}</td>
+
+                    <td>{{ p.model }}</td>
+
+                    <td>
+                        {{ "{:,.0f}".format(p.price|float) }}円
+                    </td>
+
+                    <td>
+                        {% if p.weight is not none %}
+                            {{ "%.1f"|format(p.weight) }} g
+                        {% else %}
+                            未受信
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ "%.1f"|format(p.threshold) }} g
+                    </td>
+
+                    <td class="status">
+                        {% if p.alert %}
+                            補充してください
+                        {% elif p.weight is none %}
+                            データ待ち
+                        {% else %}
+                            正常
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <button
+                            type="button"
+                            onclick="resetAlert('{{ p.sensor_id }}')"
+                        >
+                            通知を解除
+                        </button>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                    {% if not error %}
+                    <tr>
+                        <td colspan="7">
+                            Excelに商品データがありません。
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ================================== -->
+    <!-- Food Registration -->
+    <!-- ================================== -->
+
+    <section class="register-section">
+
+        <h2>食品登録 / Food Registration</h2>
+
+        <p>新しい料理を登録できます。</p>
+        <p>Register a new food item.</p>
+
+        <div class="register-form">
+
+            <input
+                type="text"
+                id="foodName"
+                placeholder="Food Name"
+            >
+
+            <input
+                type="number"
+                id="fullWeight"
+                placeholder="Initial Weight (kg)"
+                min="0.1"
+                step="0.1"
+            >
+
+            <button
+                type="button"
+                onclick="addFood()"
+            >
+                Add Food
+            </button>
+
+        </div>
+
+
+        <!-- Registered Foods -->
+
+        <h3>登録済み食品 / Registered Foods</h3>
+
+        <input
+            type="text"
+            id="searchFood"
+            class="search-input"
+            placeholder="Search food..."
+            oninput="searchFood()"
+        >
+
+        <div id="foodList" class="food-list">
+            <p class="empty-message">
+                No food registered yet.
+            </p>
+        </div>
+
+    </section>
+
+
+    <!-- ================================== -->
+    <!-- JavaScript -->
+    <!-- ================================== -->
+
+    <script>
+
+        // ==================================
+        // Food Registration and Management
+        // ==================================
+
+        let chefFoods = [];
+
+
+        // Save food data
+
+        function saveFoods() {
+            try {
+                localStorage.setItem(
+                    "chefFoods",
+                    JSON.stringify(chefFoods)
+                );
+
+                return true;
+
+            } catch (error) {
+                console.error("Food save error:", error);
+                alert("Food data could not be saved.");
+                return false;
+            }
+        }
+
+
+        // Load saved food data
+
+        function loadFoods() {
+            try {
+                const savedFoods = localStorage.getItem(
+                    "chefFoods"
+                );
+
+                const parsedFoods = savedFoods
+                    ? JSON.parse(savedFoods)
+                    : [];
+
+                chefFoods = Array.isArray(parsedFoods)
+                    ? parsedFoods
+                    : [];
+
+            } catch (error) {
+                console.error("Food load error:", error);
+                chefFoods = [];
+            }
+
+            displayFoods();
+        }
+
+
+        // Check duplicate food names
+
+        function foodNameExists(name, excludeId = null) {
+
+            const normalizedName = name
+                .trim()
+                .toLowerCase();
+
+            return chefFoods.some(food =>
+                String(food.name).trim().toLowerCase()
+                    === normalizedName &&
+                food.id !== excludeId
+            );
+        }
+
+
+        // ==================================
+        // Add Food
+        // ==================================
+
+        function addFood() {
+
+            const nameInput = document.getElementById(
+                "foodName"
+            );
+
+            const weightInput = document.getElementById(
+                "fullWeight"
+            );
+
+            const name = nameInput.value.trim();
+            const weightText = weightInput.value.trim();
+            const weight = Number(weightText);
+
+            if (
+                name === "" ||
+                weightText === "" ||
+                !Number.isFinite(weight) ||
+                weight <= 0
+            ) {
+                alert(
+                    "食品名と重量を正しく入力してください。"
+                );
+                return;
+            }
+
+            if (foodNameExists(name)) {
+                alert(
+                    "This food is already registered!"
+                );
+                nameInput.focus();
+                return;
+            }
+
+            const food = {
+                id: Date.now() + Math.random(),
+                name: name,
+                fullWeight: weight
+            };
+
+            chefFoods.push(food);
+
+            if (!saveFoods()) {
+                chefFoods.pop();
+                return;
+            }
+
+            nameInput.value = "";
+            weightInput.value = "";
+
+            searchFood();
+
+            nameInput.focus();
+        }
+
+
+        // ==================================
+        // Display Registered Foods
+        // ==================================
+
+        function displayFoods(searchText = "") {
+
+            const list = document.getElementById(
+                "foodList"
+            );
+
+            if (!list) return;
+
+            list.innerHTML = "";
+
+            const query = String(searchText)
+                .trim()
+                .toLowerCase();
+
+            const filteredFoods = chefFoods.filter(
+                food => {
+                    const name = String(
+                        food.name || ""
+                    ).toLowerCase();
+
+                    return name.includes(query);
+                }
+            );
+
+            if (filteredFoods.length === 0) {
+
+                const message = document.createElement(
+                    "p"
+                );
+
+                message.className = "empty-message";
+
+                message.textContent = query
+                    ? "No matching food found."
+                    : "No food registered yet.";
+
+                list.appendChild(message);
+
+                return;
+            }
+
+            filteredFoods.forEach(food => {
+
+                const item = document.createElement(
+                    "div"
+                );
+
+                item.className = "food-item";
+
+                const info = document.createElement(
+                    "span"
+                );
+
+                info.textContent =
+                    food.name + " — " +
+                    food.fullWeight + " kg";
+
+                const actions = document.createElement(
+                    "div"
+                );
+
+                actions.className = "food-actions";
+
+
+                // Edit Button
+
+                const editButton = document.createElement(
+                    "button"
+                );
+
+                editButton.type = "button";
+                editButton.textContent = "Edit";
+                editButton.className = "edit-button";
+
+                editButton.onclick = () => {
+                    editFood(food.id);
+                };
+
+
+                // Delete Button
+
+                const deleteButton = document.createElement(
+                    "button"
+                );
+
+                deleteButton.type = "button";
+                deleteButton.textContent = "Delete";
+                deleteButton.className = "delete-button";
+
+                deleteButton.onclick = () => {
+                    deleteFood(food.id);
+                };
+
+
+                actions.appendChild(editButton);
+                actions.appendChild(deleteButton);
+
+                item.appendChild(info);
+                item.appendChild(actions);
+
+                list.appendChild(item);
+            });
+        }
+
+
+        // ==================================
+        // Search Registered Foods
+        // ==================================
+
+        function searchFood() {
+
+            const searchInput = document.getElementById(
+                "searchFood"
+            );
+
+            if (!searchInput) return;
+
+            displayFoods(searchInput.value);
+        }
+
+
+        // ==================================
+        // Edit Food
+        // ==================================
+
+        function editFood(id) {
+
+            const food = chefFoods.find(
+                item => item.id === id
+            );
+
+            if (!food) {
+                alert("Food not found!");
+                return;
+            }
+
+            const newName = prompt(
+                "Enter new food name:",
+                food.name
+            );
+
+            if (newName === null) return;
+
+            const trimmedName = newName.trim();
+
+            if (trimmedName === "") {
+                alert("Food name cannot be empty!");
+                return;
+            }
+
+            if (foodNameExists(trimmedName, id)) {
+                alert(
+                    "This food name is already registered!"
+                );
+                return;
+            }
+
+            const newWeight = prompt(
+                "Enter new initial weight (kg):",
+                String(food.fullWeight)
+            );
+
+            if (newWeight === null) return;
+
+            const weightText = newWeight.trim();
+            const weight = Number(weightText);
+
+            if (
+                weightText === "" ||
+                !Number.isFinite(weight) ||
+                weight <= 0
+            ) {
+                alert("Please enter a valid weight!");
+                return;
+            }
+
+            const oldName = food.name;
+            const oldWeight = food.fullWeight;
+
+            food.name = trimmedName;
+            food.fullWeight = weight;
+
+            if (!saveFoods()) {
+                food.name = oldName;
+                food.fullWeight = oldWeight;
+                return;
+            }
+
+            searchFood();
+        }
+
+
+        // ==================================
+        // Delete Food
+        // ==================================
+
+        function deleteFood(id) {
+
+            const food = chefFoods.find(
+                item => item.id === id
+            );
+
+            if (!food) return;
+
+            const confirmed = confirm(
+                `Are you sure you want to delete "${food.name}"?`
+            );
+
+            if (!confirmed) return;
+
+            const previousFoods = chefFoods;
+
+            chefFoods = chefFoods.filter(
+                item => item.id !== id
+            );
+
+            if (!saveFoods()) {
+                chefFoods = previousFoods;
+                return;
+            }
+
+            searchFood();
+        }
+
+
+        // ==================================
+        // Sensor Search and Status Filter
+        // ==================================
+
+        function filterSensorTable() {
+          const search = document.getElementById("sensorSearch")
+              .value.trim().toLowerCase();
+
+          const status = document.getElementById("statusFilter").value;
+
+          const rows = document.querySelectorAll(
+              "#sensorTable tbody tr[id^='row-']"
+          );
+
+          rows.forEach(row => {
+              const foodName = row.cells[0].textContent.trim().toLowerCase();
+              const model = row.cells[1].textContent.trim().toLowerCase();
+              const statusText = row.cells[5].textContent.trim();
+
+              const matchesSearch =
+                  foodName.includes(search) ||
+                  model.includes(search);
+
+              let matchesStatus = false;
+
+              if (status === "all") {
+                  matchesStatus = true;
+              } else if (status === "normal") {
+                  matchesStatus = statusText === "正常";
+              } else if (status === "warning") {
+                  matchesStatus = statusText === "補充してください";
+              } else if (status === "waiting") {
+                  matchesStatus = statusText === "データ待ち";
+              }
+
+              row.style.display =
+                  matchesSearch && matchesStatus ? "" : "none";
+          });
+      }
+        // ==================================
+        // Alert Reset
+        // ==================================
+
+        async function resetAlert(id) {
+
+            try {
+
+                const response = await fetch(
+                    "/api/reset/" + encodeURIComponent(id),
+                    {
+                        method: "POST"
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Alert reset failed"
+                    );
+                }
+
+                await updateSensorData();
+
+            } catch (error) {
+
+                console.error(
+                    "Alert reset error:",
+                    error
+                );
+
+                alert(
+                    "通知を解除できませんでした。"
+                );
+            }
+        }
+        
+        // ==================================
+        // Update Dashboard Summary Cards
+        // ==================================
+
+        function updateSummaryCards(products) {
+
+            let total = products.length;
+            let normal = 0;
+            let warning = 0;
+            let waiting = 0;
+
+            products.forEach(product => {
+
+                if (product.alert) {
+                    warning++;
+
+                } else if (
+                    product.weight === null ||
+                    product.weight === undefined
+                ) {
+                    waiting++;
+
+                } else {
+                    normal++;
+                }
+
+            });
+
+            document.getElementById("totalFoods").textContent = total;
+
+            document.getElementById("normalFoods").textContent = normal;
+
+            document.getElementById("warningFoods").textContent = warning;
+
+            document.getElementById("waitingFoods").textContent = waiting;
+        }
+
+
+        // ==================================
+        // Sensor Auto Update
+        // ==================================
+
+        async function updateSensorData() {
+
+            try {
+
+                const response = await fetch(
+                    "/api/status"
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Failed to get sensor data"
+                    );
+                }
+
+                const products = await response.json();
+
+                if (!Array.isArray(products)) {
+                    throw new Error(
+                        "Invalid sensor data format"
+                    );
+                }
+
+                products.forEach(product => {
+
+                    const row = document.getElementById(
+                        "row-" + product.sensor_id
+                    );
+
+                    if (!row) return;
+
+
+                    // Update current weight
+
+                    if (
+                        product.weight !== null &&
+                        product.weight !== undefined
+                    ) {
+
+                        row.cells[3].textContent =
+                            Number(product.weight)
+                                .toFixed(1) + " g";
+
+                    } else {
+
+                        row.cells[3].textContent =
+                            "未受信";
+                    }
+
+
+                    // Update warning background
+
+                    row.classList.toggle(
+                        "warning",
+                        Boolean(product.alert)
+                    );
+
+
+                    // Update status
+
+                    if (product.alert) {
+
+                        row.cells[5].textContent =
+                            "補充してください";
+
+                    } else if (
+                        product.weight === null ||
+                        product.weight === undefined
+                    ) {
+
+                        row.cells[5].textContent =
+                            "データ待ち";
+
+                    } else {
+
+                        row.cells[5].textContent =
+                            "正常";
+                    }
+
+                });
+
+
+                // Apply search and filter after update
+
+                filterSensorTable();
+
+
+                // Apply search and filter after update
+                filterSensorTable();
+
+                // Update dashboard summary cards
+                updateSummaryCards(products);
+                updateRefillAlert(products);
+
+
+            } catch (error) {
+
+                console.error(
+                    "Sensor update error:",
+                    error
+                );
+            }
+        }
+
+
+        // ==================================
+        // Initialize Dashboard
+        // ==================================
+
+        loadFoods();
+
+        filterSensorTable();
+
+
+        // ==================================
+        // Refill Alert Notification
+        // ==================================
+
+        function updateRefillAlert(products) {
+
+            const alertBox = document.getElementById("refillAlert");
+            const alertMessage = document.getElementById("refillMessage");
+
+            const warningFoods = products.filter(product => product.alert);
+
+            if (warningFoods.length === 0) {
+                alertBox.style.display = "none";
+                return;
+            }
+
+            const names = warningFoods.map(product => {
+                const row = document.getElementById(
+                    "row-" + product.sensor_id
+                );
+
+                return row
+                    ? row.cells[0].textContent.trim()
+                    : product.sensor_id;
+            });
+
+            alertMessage.textContent =
+                "Please refill: " + names.join(", ");
+
+            alertBox.style.display = "block";
+        }
+
+
+        updateSensorData();
+
+        // Refresh sensor data every 2 seconds
+
+        setInterval(
+            updateSensorData,
+            2000
+        );
+
+    </script>
+
 </body>
 </html>
