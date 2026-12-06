@@ -508,6 +508,152 @@
         }
     }
 
+/* Urgent Refill Queue */
+
+.refill-queue {
+    margin: 22px 0;
+    padding: 20px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+}
+
+.queue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.queue-header h2 {
+    margin: 0;
+}
+
+.queue-note {
+    color: #64748b;
+    font-size: 13px;
+    margin: 10px 0 15px;
+}
+
+.queue-list {
+    display: grid;
+    gap: 10px;
+}
+
+.queue-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+    background: #fff7f7;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+}
+
+.queue-badge {
+    display: inline-block;
+    margin-bottom: 5px;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.queue-meta {
+    margin-top: 5px;
+    font-size: 13px;
+    color: #475569;
+}
+
+.queue-item button {
+    background: #0f766e;
+    color: white;
+    border: none;
+}
+
+.queue-item button:hover {
+    background: #115e59;
+}
+
+.queue-empty {
+    padding: 12px;
+    background: #f0fdf4;
+    border-radius: 8px;
+    color: #475569;
+}
+
+.queue-error {
+    padding: 12px;
+    background: #fee2e2;
+    border-radius: 8px;
+    color: #991b1b;
+}
+
+
+/* Sensor Assignment */
+
+.assignment-section {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 22px;
+    margin: 25px 0;
+}
+
+.assignment-section h2 {
+    margin-top: 0;
+}
+
+.assignment-description {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.assignment-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(180px, 1fr)
+    );
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.assignment-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    background: #f8fafc;
+}
+
+.assignment-card h3 {
+    margin: 0 0 10px;
+    color: #115e59;
+}
+
+.assignment-card p {
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+.assignment-card button {
+    margin-top: 12px;
+    background: #0f766e;
+    color: white;
+    border: none;
+    width: 100%;
+}
+
+.assignment-card button:hover {
+    background: #115e59;
+}
+
+.assignment-message {
+    margin-top: 12px;
+    font-size: 14px;
+}
 
     </style>
 </head>
@@ -565,6 +711,33 @@
         </div>
 
     </section>
+
+    <!-- Urgent Refill Queue -->
+
+    <section class="refill-queue">
+
+        <div class="queue-header">
+            <h2>🚨 Urgent Refill Queue</h2>
+            <span id="queueCount">Loading...</span>
+        </div>
+
+        <p class="queue-note">
+            補充が必要な料理を優先表示します。
+            Sensor weight and threshold (g).
+        </p>
+
+        <div id="refillQueue"
+            class="queue-list"
+            aria-live="polite">
+
+            <p class="queue-empty">
+                Loading sensor data...
+            </p>
+
+        </div>
+
+    </section>
+
 
 
     <!-- ================================== -->
@@ -684,6 +857,37 @@
     </div>
 
 
+    <!-- Sensor Assignment -->
+
+    <section class="assignment-section">
+
+        <h2>Sensor & Food Assignment</h2>
+
+        <p class="assignment-description">
+            センサー番号と料理の割り当てを管理します。
+        </p>
+
+        <p class="assignment-description">
+            Sensor and tray numbers are fixed.
+            Food names can be changed.
+        </p>
+
+        <div
+            id="assignmentGrid"
+            class="assignment-grid"
+        >
+            Loading assignments...
+        </div>
+
+        <p
+            id="assignmentMessage"
+            class="assignment-message"
+            role="status"
+        ></p>
+
+    </section>
+
+
     <!-- ================================== -->
     <!-- Food Registration -->
     <!-- ================================== -->
@@ -752,357 +956,230 @@
         // Food Registration and Management
         // ==================================
 
+        /* =====================================
+        Food Registration - Backend API
+        ===================================== */
+
         let chefFoods = [];
 
+        async function apiFoodRequest(url, options = {}) {
+            const response = await fetch(url, options);
+            const data = await response.json();
 
-        // Save food data
-
-        function saveFoods() {
-            try {
-                localStorage.setItem(
-                    "chefFoods",
-                    JSON.stringify(chefFoods)
-                );
-
-                return true;
-
-            } catch (error) {
-                console.error("Food save error:", error);
-                alert("Food data could not be saved.");
-                return false;
-            }
-        }
-
-
-        // Load saved food data
-
-        function loadFoods() {
-            try {
-                const savedFoods = localStorage.getItem(
-                    "chefFoods"
-                );
-
-                const parsedFoods = savedFoods
-                    ? JSON.parse(savedFoods)
-                    : [];
-
-                chefFoods = Array.isArray(parsedFoods)
-                    ? parsedFoods
-                    : [];
-
-            } catch (error) {
-                console.error("Food load error:", error);
-                chefFoods = [];
+            if (!response.ok) {
+                throw new Error(data.error || "Request failed");
             }
 
-            displayFoods();
+            return data;
         }
 
-
-        // Check duplicate food names
+        async function loadFoods() {
+            try {
+                chefFoods = await apiFoodRequest("/api/foods");
+                searchFood();
+            } catch (error) {
+                console.error(error);
+                alert("Could not load registered foods.");
+            }
+        }
 
         function foodNameExists(name, excludeId = null) {
-
-            const normalizedName = name
-                .trim()
-                .toLowerCase();
-
             return chefFoods.some(food =>
-                String(food.name).trim().toLowerCase()
-                    === normalizedName &&
+                food.name.trim().toLowerCase() ===
+                name.trim().toLowerCase() &&
                 food.id !== excludeId
             );
         }
 
+        /* Add Food */
 
-        // ==================================
-        // Add Food
-        // ==================================
-
-        function addFood() {
-
-            const nameInput = document.getElementById(
-                "foodName"
-            );
-
-            const weightInput = document.getElementById(
-                "fullWeight"
-            );
+        async function addFood() {
+            const nameInput = document.getElementById("foodName");
+            const weightInput = document.getElementById("fullWeight");
 
             const name = nameInput.value.trim();
-            const weightText = weightInput.value.trim();
-            const weight = Number(weightText);
+            const weight = Number(weightInput.value);
 
             if (
-                name === "" ||
-                weightText === "" ||
+                !name ||
+                !weightInput.value.trim() ||
                 !Number.isFinite(weight) ||
                 weight <= 0
             ) {
-                alert(
-                    "食品名と重量を正しく入力してください。"
-                );
+                alert("Enter a valid food name and weight.");
                 return;
             }
 
             if (foodNameExists(name)) {
-                alert(
-                    "This food is already registered!"
-                );
-                nameInput.focus();
+                alert("This food is already registered.");
                 return;
             }
 
-            const food = {
-                id: Date.now() + Math.random(),
-                name: name,
-                fullWeight: weight
-            };
+            try {
+                await apiFoodRequest("/api/foods", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        fullWeight: weight
+                    })
+                });
 
-            chefFoods.push(food);
+                nameInput.value = "";
+                weightInput.value = "";
 
-            if (!saveFoods()) {
-                chefFoods.pop();
-                return;
+                await loadFoods();
+                await loadAssignments();
+
+                alert("Food registered successfully!");
+
+            } catch (error) {
+                alert(error.message);
             }
-
-            nameInput.value = "";
-            weightInput.value = "";
-
-            searchFood();
-
-            nameInput.focus();
         }
 
-
-        // ==================================
-        // Display Registered Foods
-        // ==================================
+        /* Display Foods */
 
         function displayFoods(searchText = "") {
-
-            const list = document.getElementById(
-                "foodList"
-            );
-
+            const list = document.getElementById("foodList");
             if (!list) return;
 
-            list.innerHTML = "";
+            list.replaceChildren();
 
-            const query = String(searchText)
-                .trim()
-                .toLowerCase();
+            const query = searchText.trim().toLowerCase();
 
-            const filteredFoods = chefFoods.filter(
-                food => {
-                    const name = String(
-                        food.name || ""
-                    ).toLowerCase();
-
-                    return name.includes(query);
-                }
+            const filtered = chefFoods.filter(food =>
+                food.name.toLowerCase().includes(query)
             );
 
-            if (filteredFoods.length === 0) {
-
-                const message = document.createElement(
-                    "p"
-                );
-
-                message.className = "empty-message";
-
-                message.textContent = query
+            if (filtered.length === 0) {
+                const p = document.createElement("p");
+                p.className = "empty-message";
+                p.textContent = query
                     ? "No matching food found."
                     : "No food registered yet.";
-
-                list.appendChild(message);
-
+                list.appendChild(p);
                 return;
             }
 
-            filteredFoods.forEach(food => {
-
-                const item = document.createElement(
-                    "div"
-                );
-
+            filtered.forEach(food => {
+                const item = document.createElement("div");
                 item.className = "food-item";
 
-                const info = document.createElement(
-                    "span"
-                );
-
+                const info = document.createElement("span");
                 info.textContent =
-                    food.name + " — " +
-                    food.fullWeight + " kg";
+                    `${food.name} — ${food.fullWeight} kg`;
 
-                const actions = document.createElement(
-                    "div"
-                );
-
+                const actions = document.createElement("div");
                 actions.className = "food-actions";
 
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.className = "edit-button";
+                edit.textContent = "Edit";
+                edit.onclick = () => editFood(food.id);
 
-                // Edit Button
+                const del = document.createElement("button");
+                del.type = "button";
+                del.className = "delete-button";
+                del.textContent = "Delete";
+                del.onclick = () => deleteFood(food.id);
 
-                const editButton = document.createElement(
-                    "button"
-                );
-
-                editButton.type = "button";
-                editButton.textContent = "Edit";
-                editButton.className = "edit-button";
-
-                editButton.onclick = () => {
-                    editFood(food.id);
-                };
-
-
-                // Delete Button
-
-                const deleteButton = document.createElement(
-                    "button"
-                );
-
-                deleteButton.type = "button";
-                deleteButton.textContent = "Delete";
-                deleteButton.className = "delete-button";
-
-                deleteButton.onclick = () => {
-                    deleteFood(food.id);
-                };
-
-
-                actions.appendChild(editButton);
-                actions.appendChild(deleteButton);
-
-                item.appendChild(info);
-                item.appendChild(actions);
-
+                actions.append(edit, del);
+                item.append(info, actions);
                 list.appendChild(item);
             });
         }
 
-
-        // ==================================
-        // Search Registered Foods
-        // ==================================
-
         function searchFood() {
-
-            const searchInput = document.getElementById(
-                "searchFood"
-            );
-
-            if (!searchInput) return;
-
-            displayFoods(searchInput.value);
+            const input = document.getElementById("searchFood");
+            displayFoods(input ? input.value : "");
         }
 
+        /* Edit Food */
 
-        // ==================================
-        // Edit Food
-        // ==================================
+        async function editFood(id) {
+            const food = chefFoods.find(f => f.id === id);
+            if (!food) return;
 
-        function editFood(id) {
+            const name = prompt("Food name:", food.name);
+            if (name === null) return;
 
-            const food = chefFoods.find(
-                item => item.id === id
-            );
-
-            if (!food) {
-                alert("Food not found!");
+            const trimmed = name.trim();
+            if (!trimmed) {
+                alert("Food name cannot be empty.");
                 return;
             }
 
-            const newName = prompt(
-                "Enter new food name:",
-                food.name
-            );
-
-            if (newName === null) return;
-
-            const trimmedName = newName.trim();
-
-            if (trimmedName === "") {
-                alert("Food name cannot be empty!");
+            if (foodNameExists(trimmed, id)) {
+                alert("This food name already exists.");
                 return;
             }
 
-            if (foodNameExists(trimmedName, id)) {
-                alert(
-                    "This food name is already registered!"
-                );
-                return;
-            }
-
-            const newWeight = prompt(
-                "Enter new initial weight (kg):",
-                String(food.fullWeight)
+            const weightText = prompt(
+                "Initial weight (kg):",
+                food.fullWeight
             );
 
-            if (newWeight === null) return;
+            if (weightText === null) return;
 
-            const weightText = newWeight.trim();
             const weight = Number(weightText);
 
             if (
-                weightText === "" ||
+                !weightText.trim() ||
                 !Number.isFinite(weight) ||
                 weight <= 0
             ) {
-                alert("Please enter a valid weight!");
+                alert("Enter a valid weight.");
                 return;
             }
 
-            const oldName = food.name;
-            const oldWeight = food.fullWeight;
+            try {
+                await apiFoodRequest(
+                    "/api/foods/" + encodeURIComponent(id),
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            name: trimmed,
+                            fullWeight: weight
+                        })
+                    }
+                );
 
-            food.name = trimmedName;
-            food.fullWeight = weight;
+                await loadFoods();
+                alert("Food updated successfully.");
 
-            if (!saveFoods()) {
-                food.name = oldName;
-                food.fullWeight = oldWeight;
-                return;
+            } catch (error) {
+                alert(error.message);
             }
-
-            searchFood();
         }
 
+        /* Delete Food */
 
-        // ==================================
-        // Delete Food
-        // ==================================
-
-        function deleteFood(id) {
-
-            const food = chefFoods.find(
-                item => item.id === id
-            );
-
+        async function deleteFood(id) {
+            const food = chefFoods.find(f => f.id === id);
             if (!food) return;
 
-            const confirmed = confirm(
-                `Are you sure you want to delete "${food.name}"?`
-            );
+            if (!confirm(`Delete "${food.name}"?`)) return;
 
-            if (!confirmed) return;
+            try {
+                await apiFoodRequest(
+                    "/api/foods/" + encodeURIComponent(id),
+                    { method: "DELETE" }
+                );
 
-            const previousFoods = chefFoods;
+                await loadFoods();
+                alert("Food deleted successfully.");
 
-            chefFoods = chefFoods.filter(
-                item => item.id !== id
-            );
-
-            if (!saveFoods()) {
-                chefFoods = previousFoods;
-                return;
+            } catch (error) {
+                alert(error.message);
             }
-
-            searchFood();
         }
-
 
         // ==================================
         // Sensor Search and Status Filter
@@ -1311,8 +1388,10 @@
                 filterSensorTable();
 
                 // Update dashboard summary cards
+               
                 updateSummaryCards(products);
                 updateRefillAlert(products);
+                updateRefillQueue(products);
 
 
             } catch (error) {
@@ -1321,6 +1400,8 @@
                     "Sensor update error:",
                     error
                 );
+                showRefillQueueError();
+
             }
         }
 
@@ -1376,7 +1457,499 @@
             2000
         );
 
+/* =====================================
+   Urgent Refill Queue
+===================================== */
+
+function updateRefillQueue(products) {
+
+    const queue = document.getElementById("refillQueue");
+    const count = document.getElementById("queueCount");
+
+    if (!queue || !count) return;
+
+    queue.replaceChildren();
+
+    // Find products that need refilling
+    const urgent = products.filter(product => {
+
+        const weight = Number(product.weight);
+        const threshold = Number(product.threshold);
+
+        const validWeight =
+            product.weight != null &&
+            Number.isFinite(weight);
+
+        const validThreshold =
+            product.threshold != null &&
+            Number.isFinite(threshold);
+
+        return Boolean(product.alert) ||
+            (validWeight &&
+             validThreshold &&
+             weight <= threshold);
+
+    });
+
+    // Lowest stock priority first
+    urgent.sort((a, b) => {
+
+        function priority(product) {
+
+            const weight = Number(product.weight);
+            const threshold = Number(product.threshold);
+
+            if (
+                product.weight == null ||
+                product.threshold == null ||
+                !Number.isFinite(weight) ||
+                !Number.isFinite(threshold)
+            ) {
+                return Infinity;
+            }
+
+            return threshold > 0
+                ? weight / threshold
+                : weight;
+        }
+
+        return priority(a) - priority(b);
+    });
+
+    count.textContent =
+        urgent.length + " need refill";
+
+    // No urgent foods
+    if (urgent.length === 0) {
+
+        const empty = document.createElement("p");
+        empty.className = "queue-empty";
+
+        empty.textContent =
+            "No refill needed. All available sensor readings are normal.";
+
+        queue.appendChild(empty);
+        return;
+    }
+
+    // Display urgent foods
+    urgent.forEach(product => {
+
+        const sensorId = String(product.sensor_id);
+
+        const row = document.getElementById(
+            "row-" + sensorId
+        );
+
+        const name = row
+            ? row.cells[0].textContent.trim()
+            : sensorId;
+
+        const weight =
+            product.weight == null ||
+            !Number.isFinite(Number(product.weight))
+                ? "No data"
+                : Number(product.weight).toFixed(1) + " g";
+
+        const threshold =
+            product.threshold == null ||
+            !Number.isFinite(Number(product.threshold))
+                ? "Not set"
+                : Number(product.threshold).toFixed(1) + " g";
+
+        const item = document.createElement("div");
+        item.className = "queue-item";
+
+        const info = document.createElement("div");
+
+        const badge = document.createElement("span");
+        badge.className = "queue-badge";
+        badge.textContent = "REFILL NEEDED";
+
+        const title = document.createElement("strong");
+        title.textContent = name;
+
+        const details = document.createElement("div");
+        details.className = "queue-meta";
+
+        details.textContent =
+            "Current: " + weight +
+            " | Threshold: " + threshold;
+
+        info.appendChild(badge);
+        info.appendChild(title);
+        info.appendChild(details);
+
+        item.appendChild(info);
+
+        // View in sensor table
+        if (row) {
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "View in Table";
+
+            button.onclick = function () {
+
+                document.getElementById(
+                    "sensorSearch"
+                ).value = "";
+
+                document.getElementById(
+                    "statusFilter"
+                ).value = "all";
+
+                filterSensorTable();
+
+                row.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+            };
+
+            item.appendChild(button);
+        }
+
+        queue.appendChild(item);
+    });
+}
+
+
+/* =====================================
+   Sensor Connection Error
+===================================== */
+
+function showRefillQueueError() {
+
+    const queue = document.getElementById("refillQueue");
+    const count = document.getElementById("queueCount");
+
+    if (!queue || !count) return;
+
+    count.textContent = "Unavailable";
+
+    queue.replaceChildren();
+
+    const message = document.createElement("p");
+    message.className = "queue-error";
+
+    message.textContent =
+        "Sensor data could not be loaded. Please check the connection.";
+
+    queue.appendChild(message);
+}
+
+
+/* =====================================
+   Sensor Assignment
+===================================== */
+
+
+/* =====================================
+   Sensor & Food Assignment
+===================================== */
+
+async function loadAssignments() {
+    const grid = document.getElementById("assignmentGrid");
+    if (!grid) return;
+
+    try {
+        const products = await apiFoodRequest("/api/status");
+        grid.replaceChildren();
+
+        if (!products.length) {
+            grid.textContent = "No sensors registered.";
+            return;
+        }
+
+        products.forEach((product, index) => {
+            const card = document.createElement("div");
+            card.className = "assignment-card";
+
+            const title = document.createElement("h3");
+            title.textContent = "Sensor " + product.sensor_id;
+
+            const tray = document.createElement("p");
+            tray.textContent =
+                "Tray " + String(index + 1).padStart(2, "0");
+
+            const current = document.createElement("p");
+            current.textContent =
+                "Current Food: " + (product.name || "None");
+
+            const select = document.createElement("select");
+            select.className = "search-input";
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Select Food";
+            select.appendChild(placeholder);
+
+            chefFoods.forEach(food => {
+                const option = document.createElement("option");
+                option.value = food.name;
+                option.textContent = food.name;
+                select.appendChild(option);
+            });
+
+            const matchingFood = chefFoods.find(
+                food => food.name === product.name
+            );
+
+            if (matchingFood) {
+                select.value = matchingFood.name;
+            }
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Save Assignment";
+
+            button.onclick = async () => {
+                if (!select.value) {
+                    alert("Please select a food.");
+                    return;
+                }
+
+                await changeAssignedFood(
+                    product.sensor_id,
+                    product.name || "",
+                    select.value
+                );
+            };
+
+            const addButton = document.createElement("button");
+            addButton.type = "button";
+            addButton.textContent = "+ Add New Food";
+            addButton.style.background = "#e6f4f1";
+            addButton.style.color = "#115e59";
+
+            addButton.onclick = () => {
+                document.querySelector(
+                    ".register-section"
+                ).scrollIntoView({
+                    behavior: "smooth"
+                });
+
+                document.getElementById("foodName").focus();
+            };
+
+            card.append(
+                title,
+                tray,
+                current,
+                select,
+                button,
+                addButton
+            );
+
+            grid.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error(error);
+        grid.textContent =
+            "Could not load sensor assignments.";
+    }
+}
+
+
+/* Save Assignment */
+
+async function changeAssignedFood(
+    sensorId,
+    oldName,
+    newName
+) {
+    if (oldName === newName) {
+        alert("This food is already assigned.");
+        return;
+    }
+
+    const confirmed = confirm(
+        `Change Sensor ${sensorId} from ` +
+        `"${oldName}" to "${newName}"?\n\n` +
+        "The previous weight reading will be cleared."
+    );
+
+    if (!confirmed) return;
+
+    try {
+        await apiFoodRequest("/api/assignment", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                sensor_id: sensorId,
+                food_name: newName
+            })
+        });
+
+        alert("Assignment saved successfully!");
+
+        // Reload sensor table and assignment cards
+        window.location.reload();
+
+    } catch (error) {
+        alert("Assignment failed: " + error.message);
+    }
+}
+
+
+
+// Load assignments on page startup
+async function initializeFoodManagement() {
+    await loadFoods();
+    await loadAssignments();
+}
+
+initializeFoodManagement();
+
+
     </script>
+     
+<!-- MANUAL REFILL CONFIRMATION -->
+<section id="manualRefillSection" style="
+    background: white;
+    padding: 24px;
+    margin: 24px;
+    border-radius: 14px;
+    border: 1px solid #dcebe5;
+">
+    <h2 style="color:#134e4a;">
+        補充確認 / Refill Confirmation
+    </h2>
+
+    <p>
+        補充した料理と補充量を入力してください。
+    </p>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <select id="refillSensor" style="padding:12px;">
+            <option value="">Select Sensor</option>
+        </select>
+
+        <input
+            id="refillAmount"
+            type="number"
+            min="0.1"
+            step="any"
+            placeholder="Refill amount (g)"
+            style="padding:12px;"
+        >
+
+        <button
+            type="button"
+            id="confirmRefillButton"
+            style="
+                background:#0f766e;
+                color:white;
+                border:0;
+                padding:12px 20px;
+                border-radius:8px;
+                cursor:pointer;
+            "
+        >
+            Confirm Refill
+        </button>
+    </div>
+
+    <p id="refillMessage" aria-live="polite"></p>
+</section>
+
+<script>
+async function loadRefillSensors() {
+    const select = document.getElementById("refillSensor");
+
+    try {
+        const response = await fetch("/api/status");
+
+        if (!response.ok) {
+            throw new Error("Cannot load sensors");
+        }
+
+        const products = await response.json();
+
+        select.innerHTML =
+            '<option value="">Select Sensor</option>';
+
+        products.forEach(product => {
+            if (!product.name) return;
+
+            const option = document.createElement("option");
+            option.value = product.sensor_id;
+            option.textContent =
+                product.sensor_id + " - " + product.name;
+
+            select.appendChild(option);
+        });
+
+    } catch (error) {
+        document.getElementById("refillMessage").textContent =
+            error.message;
+    }
+}
+
+async function submitRefill() {
+    const sensorId =
+        document.getElementById("refillSensor").value;
+
+    const amountInput =
+        document.getElementById("refillAmount");
+
+    const amount = Number(amountInput.value);
+    const message = document.getElementById("refillMessage");
+    const button = document.getElementById("confirmRefillButton");
+
+    if (!sensorId || !amountInput.value ||
+        !Number.isFinite(amount) || amount <= 0) {
+        message.textContent =
+            "Please select a sensor and enter a positive amount.";
+        return;
+    }
+
+    if (!window.confirm("Confirm this refill?")) return;
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch("/api/refills", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                sensor_id: sensorId,
+                amount_g: amount
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Refill failed");
+        }
+
+        message.style.color = "#059669";
+        message.textContent =
+            "Refill recorded successfully!";
+
+        amountInput.value = "";
+
+    } catch (error) {
+        message.style.color = "#dc2626";
+        message.textContent = error.message;
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+document.getElementById("confirmRefillButton")
+    .addEventListener("click", submitRefill);
+
+loadRefillSensors();
+</script>
 
 </body>
 </html>

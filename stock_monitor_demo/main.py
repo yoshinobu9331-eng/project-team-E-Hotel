@@ -12,7 +12,9 @@ from openpyxl import load_workbook
 from pathlib import Path
 from threading import Lock
 from datetime import datetime
-
+import math
+from uuid import uuid4
+from openpyxl import Workbook
 
 # ==========================================
 # Flask Application
@@ -355,6 +357,451 @@ def status():
             })
 
     return jsonify(result)
+
+
+# ==========================================
+# Sensor & Food Assignment
+# ==========================================
+
+@app.post("/api/assignment")
+def update_assignment():
+
+    # Only Chef can change assignments
+    if session.get("role") != "chef":
+        return jsonify({
+            "ok": False,
+            "error": "Unauthorized"
+        }), 403
+
+    data = request.get_json(silent=True) or {}
+
+    sensor_id = str(
+        data.get("sensor_id", "")
+    ).strip()
+
+    food_name = str(
+        data.get("food_name", "")
+    ).strip()
+
+    if not sensor_id or not food_name:
+        return jsonify({
+            "ok": False,
+            "error": "Sensor ID and food name are required"
+        }), 400
+
+    if len(food_name) > 100:
+        return jsonify({
+            "ok": False,
+            "error": "Food name is too long"
+        }), 400
+
+    if not EXCEL_FILE.exists():
+        return jsonify({
+            "ok": False,
+            "error": "Excel file not found"
+        }), 500
+
+    # Protect Excel writing and sensor state
+    with lock:
+
+        wb = None
+
+        try:
+            wb = load_workbook(EXCEL_FILE)
+            ws = wb.active
+
+            headers = [
+                cell.value for cell in ws[1]
+            ]
+
+            if (
+                "sensor_id" not in headers or
+                "商品名" not in headers
+            ):
+                raise ValueError(
+                    "Required Excel columns are missing"
+                )
+
+            sensor_col = headers.index("sensor_id") + 1
+            food_col = headers.index("商品名") + 1
+
+            target_row = None
+
+            for row_num in range(2, ws.max_row + 1):
+
+                value = ws.cell(
+                    row=row_num,
+                    column=sensor_col
+                ).value
+
+                if (
+                    value is not None and
+                    str(value).strip() == sensor_id
+                ):
+                    target_row = row_num
+                    break
+
+            if target_row is None:
+                return jsonify({
+                    "ok": False,
+                    "error": "Sensor not found"
+                }), 404
+
+            # Update food name
+            ws.cell(
+                row=target_row,
+                column=food_col
+            ).value = food_name
+
+            wb.save(EXCEL_FILE)
+
+            # Old reading must not be reused
+            latest_weights.pop(sensor_id, None)
+            alerts.pop(sensor_id, None)
+
+        except Exception as e:
+            return jsonify({
+                "ok": False,
+                "error": str(e)
+            }), 500
+
+        finally:
+            if wb is not None:
+                wb.close()
+
+    return jsonify({
+        "ok": True,
+        "sensor_id": sensor_id,
+        "food_name": food_name,
+        "message": "Assignment updated successfully"
+    })
+
+
+# ==========================================
+# Food Catalog (Excel Database)
+# ==========================================
+
+FOOD_FILE = Path(__file__).with_name("food_catalog.xlsx")
+
+
+def read_food_catalog():
+    if not FOOD_FILE.exists():
+        return []
+
+    wb = load_workbook(FOOD_FILE, data_only=True)
+
+    try:
+        ws = wb.active
+        foods = []
+
+        for row in ws.iter_rows(
+            min_row=2,
+            values_only=True
+        ):
+            if not row[0]:
+                continue
+
+            foods.append({
+                "id": str(row[0]),
+                "name": str(row[1] or ""),
+                "fullWeight": float(row[2] or 0)
+            })
+
+        return foods
+
+    finally:
+        wb.close()
+
+
+def write_food_catalog(foods):
+    wb = Workbook()
+    ws = wb.active
+
+    ws.title = "Foods"
+    ws.append(["id", "food_name", "initial_weight_kg"])
+
+    for food in foods:
+        ws.append([
+            food["id"],
+            food["name"],
+            food["fullWeight"]
+        ])
+
+    try:
+        wb.save(FOOD_FILE)
+    finally:
+        wb.close()
+
+
+def validate_food(data):
+    name = str(data.get("name", "")).strip()
+
+    try:
+        weight = float(data.get("fullWeight", 0))
+    except (ValueError, TypeError):
+        weight = 0
+
+    if not name or len(name) > 100:
+        raise ValueError("Enter a valid food name.")
+
+    if not math.isfinite(weight) or weight <= 0:
+        raise ValueError("Initial weight must be positive.")
+
+    return name, weight
+
+
+# Get all registered foods
+@app.get("/api/foods")
+def get_foods():
+
+    if session.get("role") not in ("chef", "manager"):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    with lock:
+        foods = read_food_catalog()
+
+    return jsonify(foods)
+
+
+# Add a new food
+@app.post("/api/foods")
+def create_food():
+
+    if session.get("role") != "chef":
+        return jsonify({"error": "Unauthorized"}), 403
+
+    data = request.get_json(silent=True) or {}
+
+    try:
+        name, weight = validate_food(data)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+    with lock:
+        foods = read_food_catalog()
+
+        if any(
+            food["name"].casefold() == name.casefold()
+            for food in foods
+        ):
+            return jsonify({
+                "error": "Food already registered."
+            }), 409
+
+        food = {
+            "id": str(uuid4()),
+            "name": name,
+            "fullWeight": weight
+        }
+
+        foods.append(food)
+        write_food_catalog(foods)
+
+    return jsonify({"ok": True, "food": food}), 201
+
+
+# Edit registered food
+@app.put("/api/foods/<food_id>")
+def update_food(food_id):
+
+    if session.get("role") != "chef":
+        return jsonify({"error": "Unauthorized"}), 403
+
+    data = request.get_json(silent=True) or {}
+
+    try:
+        name, weight = validate_food(data)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+    with lock:
+        foods = read_food_catalog()
+
+        target = next(
+            (f for f in foods if f["id"] == food_id),
+            None
+        )
+
+        if target is None:
+            return jsonify({"error": "Food not found"}), 404
+
+        if any(
+            f["id"] != food_id and
+            f["name"].casefold() == name.casefold()
+            for f in foods
+        ):
+            return jsonify({
+                "error": "Food name already exists."
+            }), 409
+
+        target["name"] = name
+        target["fullWeight"] = weight
+
+        write_food_catalog(foods)
+
+    return jsonify({"ok": True, "food": target})
+
+
+# Delete registered food
+@app.delete("/api/foods/<food_id>")
+def remove_food(food_id):
+
+    if session.get("role") != "chef":
+        return jsonify({"error": "Unauthorized"}), 403
+
+    with lock:
+        foods = read_food_catalog()
+
+        remaining = [
+            f for f in foods if f["id"] != food_id
+        ]
+
+        if len(remaining) == len(foods):
+            return jsonify({"error": "Food not found"}), 404
+
+        write_food_catalog(remaining)
+
+    return jsonify({"ok": True})
+
+
+# ==========================================
+# Manual Refill History (Excel)
+# ==========================================
+
+REFILL_FILE = Path(__file__).with_name("refill_history.xlsx")
+
+
+def read_refill_history():
+    if not REFILL_FILE.exists():
+        return []
+
+    wb = load_workbook(REFILL_FILE, data_only=True)
+
+    try:
+        ws = wb.active
+        records = []
+
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if not row[0]:
+                continue
+
+            records.append({
+                "id": str(row[0]),
+                "timestamp": str(row[1]),
+                "sensor_id": str(row[2]),
+                "food": str(row[3]),
+                "amount_g": float(row[4] or 0)
+            })
+
+        return records
+
+    finally:
+        wb.close()
+
+
+def save_refill_record(record):
+    if REFILL_FILE.exists():
+        wb = load_workbook(REFILL_FILE)
+    else:
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "RefillHistory"
+        ws.append([
+            "id",
+            "timestamp",
+            "sensor_id",
+            "food",
+            "amount_g"
+        ])
+
+    try:
+        ws = wb.active
+        ws.append([
+            record["id"],
+            record["timestamp"],
+            record["sensor_id"],
+            record["food"],
+            record["amount_g"]
+        ])
+        wb.save(REFILL_FILE)
+
+    finally:
+        wb.close()
+
+
+@app.post("/api/refills")
+def confirm_refill():
+    if session.get("role") != "chef":
+        return jsonify({"error": "Unauthorized"}), 403
+
+    data = request.get_json(silent=True) or {}
+    sensor_id = str(data.get("sensor_id", "")).strip()
+
+    try:
+        amount_g = float(data.get("amount_g"))
+    except (TypeError, ValueError):
+        return jsonify({
+            "error": "Enter a valid refill amount."
+        }), 400
+
+    if not math.isfinite(amount_g) or amount_g <= 0:
+        return jsonify({
+            "error": "Refill amount must be positive."
+        }), 400
+
+    try:
+        products = load_products()
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    product = next(
+        (p for p in products if p["sensor_id"] == sensor_id),
+        None
+    )
+
+    if product is None or not product["name"]:
+        return jsonify({
+            "error": "Assigned food not found."
+        }), 404
+
+    record = {
+        "id": str(uuid4()),
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "sensor_id": sensor_id,
+        "food": product["name"],
+        "amount_g": amount_g
+    }
+
+    try:
+        with lock:
+            save_refill_record(record)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    return jsonify({
+        "ok": True,
+        "record": record
+    }), 201
+
+
+@app.get("/api/refills")
+def get_refill_history():
+    if session.get("role") not in ("chef", "manager"):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    try:
+        with lock:
+            records = read_refill_history()
+
+        records.sort(
+            key=lambda item: item["timestamp"],
+            reverse=True
+        )
+
+        return jsonify(records)
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 # ==========================================

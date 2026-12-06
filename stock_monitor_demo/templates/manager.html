@@ -469,8 +469,40 @@ tr:hover td { background: #fafdfb; }
                 / Detailed charts are available under Analytics.
             </p>
         </div>
+        <!-- LIVE INVENTORY -->
+    <section class="card">
+        <h2 class="section-title">
+            現在の食品在庫 / Live Inventory
+        </h2>
 
+        <p class="page-description">
+            センサーから取得した最新の重量データ
+            / Latest sensor weight data
+        </p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sensor ID</th>
+                        <th>料理 / Food</th>
+                        <th>現在重量 / Weight</th>
+                        <th>補充基準 / Threshold</th>
+                        <th>状態 / Status</th>
+                    </tr>
+                </thead>
+                <tbody id="managerInventoryTable">
+                    <tr>
+                        <td colspan="5">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
     </div>
+
+
+    
 
     <!-- PAGE 2: ANALYTICS -->
     <div id="analytics" class="page">
@@ -1167,10 +1199,9 @@ function showNoData(date) {
         "データなし / No sample data";
 
     [
-        "preparationValue",
-        "refillValue",
-        "consumptionValue",
-        "wasteValue"
+    "preparationValue",
+    "consumptionValue",
+    "wasteValue"
     ].forEach(id => {
         document.getElementById(id).innerHTML =
             '— <span class="unit">kg</span>';
@@ -1355,7 +1386,7 @@ function updateReport() {
 
     // DASHBOARD
     setMetric("preparationValue", data.preparation);
-    setMetric("refillValue", data.refill);
+    
     setMetric("consumptionValue", data.consumption);
     setMetric("wasteValue", data.waste);
 
@@ -1396,16 +1427,6 @@ function updateReport() {
             fmt(food.refill) + " kg",
             fmt(food.remaining) + " kg",
             fmt(food.waste) + " kg"
-        ])
-    );
-
-    // REFILL HISTORY
-    renderRows(
-        "refillHistoryTable",
-        data.refills.map(item => [
-            item.time,
-            item.food,
-            fmt(item.amount) + " kg"
         ])
     );
 
@@ -1467,11 +1488,289 @@ document
 ========================================== */
 
 document.getElementById("reportDate").value =
-    "2026-11-24";
+    new Date().toLocaleDateString("sv-SE");
 
 updateReport();
 
 showPage("dashboard");
+
+
+/* ==========================================
+   MANAGER LIVE INVENTORY
+========================================== */
+
+async function loadManagerInventory() {
+    const tbody = document.getElementById(
+        "managerInventoryTable"
+    );
+
+    if (!tbody) return;
+
+    try {
+        const response = await fetch("/api/status", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load sensor data");
+        }
+
+        const products = await response.json();
+
+        tbody.innerHTML = "";
+
+        if (products.length === 0) {
+            const row = tbody.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 5;
+            cell.textContent = "No registered sensors";
+            return;
+        }
+
+        products.forEach(product => {
+            const row = tbody.insertRow();
+
+            const weight = product.weight;
+            const threshold = product.threshold;
+
+            let status = "Waiting";
+            let statusColor = "#64748b";
+
+            if (weight !== null && weight !== undefined) {
+                if (product.alert || weight <= threshold) {
+                    status = "Refill Needed";
+                    statusColor = "#dc2626";
+                } else {
+                    status = "Normal";
+                    statusColor = "#059669";
+                }
+            }
+
+            [
+                product.sensor_id,
+                product.name,
+                weight == null ? "Waiting" : weight + " g",
+                threshold + " g"
+            ].forEach(value => {
+                const cell = row.insertCell();
+                cell.textContent = value;
+            });
+
+            const statusCell = row.insertCell();
+            statusCell.textContent = status;
+            statusCell.style.color = statusColor;
+            statusCell.style.fontWeight = "bold";
+        });
+
+    } catch (error) {
+        tbody.innerHTML = "";
+
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 5;
+        cell.textContent = "Error: " + error.message;
+
+        console.error(error);
+    }
+}
+
+loadManagerInventory();
+
+setInterval(loadManagerInventory, 5000);
+
+/* ==========================================
+   REAL REFILL HISTORY
+========================================== */
+
+
+async function loadRealRefillHistory() {
+    const tbody = document.getElementById("refillHistoryTable");
+
+    try {
+        const response = await fetch("/api/refills", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load refill history");
+        }
+
+        const records = await response.json();
+
+        const selectedDate =
+            document.getElementById("reportDate").value;
+
+        const period =
+            document.getElementById("period").value;
+
+        const filteredRecords = records.filter(record => {
+            const recordDate = record.timestamp.slice(0, 10);
+
+            if (period === "daily") {
+                return recordDate === selectedDate;
+            }
+
+            if (period === "monthly") {
+                return recordDate.slice(0, 7) ===
+                    selectedDate.slice(0, 7);
+            }
+
+            if (period === "yearly") {
+                return recordDate.slice(0, 4) ===
+                    selectedDate.slice(0, 4);
+            }
+
+            return false;
+        });
+
+        renderRows(
+            "refillHistoryTable",
+            filteredRecords.map(item => [
+                item.timestamp.replace("T", " "),
+                item.food,
+                (item.amount_g / 1000).toLocaleString() + " kg"
+            ])
+        );
+
+        if (filteredRecords.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="3" class="empty">
+                        補充履歴はありません /
+                        No refill records for this period
+                    </td>
+                </tr>
+            `;
+        }
+
+        sortRecords();
+        searchRecords();
+
+    } catch (error) {
+        console.error(error);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="3" class="empty">
+                    Failed to load refill history
+                </td>
+            </tr>
+        `;
+    }
+}
+
+loadRealRefillHistory();
+
+setInterval(loadRealRefillHistory, 5000);
+document.getElementById("reportDate")
+    .addEventListener("change", loadRealRefillHistory);
+
+document.getElementById("period")
+    .addEventListener("change", loadRealRefillHistory);
+
+
+/* REAL TOTAL REFILL KPI */
+
+async function updateRealRefillKPI() {
+    const refillValue = document.getElementById("refillValue");
+
+    try {
+        const response = await fetch("/api/refills", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load refills");
+        }
+
+        const records = await response.json();
+
+        const selectedDate =
+            document.getElementById("reportDate").value;
+
+        const period =
+            document.getElementById("period").value;
+
+        const filtered = records.filter(record => {
+            const date = record.timestamp.slice(0, 10);
+
+            if (period === "daily") {
+                return date === selectedDate;
+            }
+
+            if (period === "monthly") {
+                return date.slice(0, 7) ===
+                       selectedDate.slice(0, 7);
+            }
+
+            if (period === "yearly") {
+                return date.slice(0, 4) ===
+                       selectedDate.slice(0, 4);
+            }
+
+            return false;
+        });
+
+        const totalGrams = filtered.reduce(
+            (total, record) =>
+                total + Number(record.amount_g || 0),
+            0
+        );
+
+        const totalKg = totalGrams / 1000;
+
+        refillValue.innerHTML =
+            totalKg.toLocaleString(undefined, {
+                maximumFractionDigits: 3
+            }) + ' <span class="unit">kg</span>';
+
+    } catch (error) {
+        console.error(error);
+        refillValue.textContent = "—";
+    }
+}
+
+updateRealRefillKPI();
+
+setInterval(updateRealRefillKPI, 5000);
+
+document.getElementById("reportDate")
+    .addEventListener("change", updateRealRefillKPI);
+
+document.getElementById("period")
+    .addEventListener("change", updateRealRefillKPI);
+
+
+/* ==========================================
+   FINAL FRONTEND: REAL DATA STATUS
+========================================== */
+
+function updateDataStatus() {
+    const pendingMetrics = [
+        "preparationValue",
+        "consumptionValue",
+        "wasteValue"
+    ];
+
+    pendingMetrics.forEach(id => {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.innerHTML =
+                '<span class="unit">Pending Backend Data</span>';
+        }
+    });
+}
+
+// Keep pending metrics separate from real refill data
+const originalUpdateReport = updateReport;
+
+updateReport = function () {
+    originalUpdateReport();
+    updateDataStatus();
+};
+
+updateDataStatus();
 
 </script>
 
