@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Manager{% endblock %}
+{% block body %}
+<aside class="sidebar">
+  <div class="brand">
+    <h2>Hotel Buffet</h2>
+    <p>Manager Management System</p>
+  </div>
+  <nav aria-label="Pages">
+    <button type="button" class="nav-btn active" data-page="dashboard">◫ ダッシュボード / Dashboard</button>
+    <button type="button" class="nav-btn" data-page="analytics">▥ 食品分析 / Analytics</button>
+    <button type="button" class="nav-btn" data-page="records">▤ 管理記録 / Records</button>
+    <button type="button" class="nav-btn" data-page="planning">◇ 準備計画 / Planning</button>
+  </nav>
+  <div class="who">Logged in as <strong>{{ user.login_id }}</strong></div>
+  <button id="logout-button" type="button" class="logout">ログアウト / Log out</button>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <h1 id="page-title">ダッシュボード / Dashboard</h1>
+      <p class="subtitle">Buffet Management &amp; Food Analysis</p>
+    </div>
+    <span class="tag">推定値を含みます / Includes estimates</span>
+  </header>
+
+  <p id="connection-state" class="message" hidden></p>
+  <p id="action-message" class="message" role="status" hidden></p>
+  <div id="alert-banner" class="refill-alert" role="alert" hidden></div>
+
+  <div class="filter">
+    <strong>期間 / Period:</strong>
+    <select id="period" aria-label="Period">
+      <option value="daily">日別 / Daily</option>
+      <option value="monthly">月別 / Monthly</option>
+      <option value="yearly">年別 / Yearly</option>
+    </select>
+    <label for="report-date">日付 / Date:</label>
+    <input type="date" id="report-date">
+    <span class="period-tag" id="period-label">-</span>
+  </div>
+
+  <!-- PAGE 1: DASHBOARD -->
+  <div id="dashboard" class="page active">
+    <p class="page-description">主要指標 / Key Performance Indicators</p>
+    <div class="summary">
+      <div class="card"><h3>準備量 / Prepared (initial + refill)</h3><div class="number" id="kpi-prepared">-</div></div>
+      <div class="card"><h3>補充量 / Refill Amount</h3><div class="number" id="kpi-refilled">-</div></div>
+      <div class="card"><h3>推定消費量 / Estimated Consumption</h3><div class="number" id="kpi-consumed">-</div></div>
+      <div class="card"><h3>残り(廃棄前) / Leftover</h3><div class="number" id="kpi-leftover">-</div></div>
+      <div class="card"><h3>廃棄量 / Discarded</h3><div class="number" id="kpi-discarded">-</div></div>
+    </div>
+
+    <section class="card" aria-labelledby="live-title">
+      <h2 id="live-title" class="section-title">ライブ状況 / Live status</h2>
+      <p>Now: <strong id="current-count">-</strong> &nbsp; Expected: <strong id="expected-count">-</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>料理 / Dish</th><th>残量 / Remaining</th><th>状態 / Status</th><th>重量 / Weight</th><th>Tray</th></tr></thead>
+          <tbody id="live-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <p class="note">消費量は重量の変化から推定した値です。廃棄は別途記録が必要です。 / Consumption is estimated from weight changes. Waste must be recorded separately.</p>
+  </div>
+
+  <!-- PAGE 2: ANALYTICS -->
+  <div id="analytics" class="page">
+    <p class="page-description">料理別・時間帯別の消費分析 / Consumption analysis by food and time</p>
+    <div class="filter">
+      <label for="food-filter">料理を選択 / Select Food:</label>
+      <select id="food-filter"><option value="all">すべて / All Foods</option></select>
+    </div>
+    <div class="two-columns">
+      <section class="card">
+        <h2 class="section-title">料理別消費量 / Consumption by Food (estimated)</h2>
+        <div id="food-chart" class="chart-scroll"></div>
+      </section>
+      <section class="card">
+        <h2 class="section-title" id="time-chart-title">時間帯別消費量 / Consumption by Hour (estimated)</h2>
+        <div id="time-chart" class="chart-scroll"></div>
+      </section>
+    </div>
+    <section class="card">
+      <h2 class="section-title">消費ランキング / Food Consumption Ranking</h2>
+      <div class="filter">
+        <label for="sort-ranking">並び替え / Sort by:</label>
+        <select id="sort-ranking">
+          <option value="consumption">消費量が多い順 / Highest Consumption</option>
+          <option value="depletion">なくなる速さ順 / Fastest to reach refill level</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>順位 / Rank</th><th>料理 / Food</th><th>消費量 / Consumption (est.)</th><th>補充レベルまでの時間 / Minutes to refill level</th></tr></thead>
+          <tbody id="ranking-rows"></tbody>
+        </table>
+      </div>
+      <p class="note">分数が少ないほど早くなくなります。 / Fewer minutes means the dish runs out faster.</p>
+    </section>
+    <section class="card">
+      <h2 class="section-title">月別の推移 / Monthly trend (from the monthly report)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>月 / Month</th><th>準備 / Prepared</th><th>推定消費 / Consumed (est.)</th><th>廃棄 / Discarded</th><th>補充回数 / Refills</th><th>来客 / Arrivals</th></tr></thead>
+          <tbody id="monthly-rows"></tbody>
+        </table>
+      </div>
+      <div class="two-columns">
+        <div class="suggestion"><strong>消費量 / Consumption</strong>
+          <p>センサーの重量変化から推定した量です。</p>
+          <p>Estimated from weight changes recorded by the tray sensor.</p></div>
+        <div class="suggestion warn"><strong>売上 / Sales</strong>
+          <p>売上は計算していません。POS の販売データまたは単価が必要です。</p>
+          <p>Not calculated. Sales needs POS sales data or prices, which this system does not hold.</p></div>
+      </div>
+      <p class="note">※ 消費量と売上は同じ意味ではありません。 / Consumption and sales are not the same.</p>
+    </section>
+  </div>
+
+  <!-- PAGE 3: RECORDS -->
+  <div id="records" class="page">
+    <div class="filter">
+      <label for="record-search">料理検索 / Search Food:</label>
+      <input type="search" id="record-search" placeholder="Search food name...">
+      <label for="start-time">開始時間 / From:</label>
+      <input type="time" id="start-time">
+      <label for="end-time">終了時間 / To:</label>
+      <input type="time" id="end-time">
+      <label for="record-sort">並び替え / Sort:</label>
+      <select id="record-sort">
+        <option value="newest">新しい順 / Newest First</option>
+        <option value="oldest">古い順 / Oldest First</option>
+      </select>
+      <button type="button" id="clear-records">Clear</button>
+    </div>
+    <p class="page-description">料理管理・補充履歴・廃棄履歴 / Food management, refill history and waste history</p>
+    <p id="records-note" class="note" hidden></p>
+    <section class="card">
+      <h2 class="section-title">料理別管理データ / Food Management Records</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>料理 / Food</th><th>初期量 / Initial</th><th>補充量 / Refilled</th><th>残量(現在) / Remaining now</th><th>残り / Leftover</th><th>廃棄量 / Discarded</th></tr></thead>
+          <tbody id="food-records-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="section-title">補充履歴 / Refill History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>時間 / Time</th><th>料理 / Food</th><th>種類 / Type</th><th>補充量 / Amount</th><th>新しい100% / New 100 %</th><th>担当 / By</th></tr></thead>
+          <tbody id="refill-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="section-title">廃棄履歴 / Food Waste History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>時間 / Time</th><th>料理 / Food</th><th>残り / Leftover</th><th>廃棄量 / Discarded</th><th>理由 / Reason</th><th>担当 / By</th></tr></thead>
+          <tbody id="waste-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- PAGE 4: PLANNING -->
+  <div id="planning" class="page">
+    <p class="page-description">準備量の改善提案 / Preparation Recommendations</p>
+    <section class="card">
+      <h2 class="section-title">準備量の参考 / Preparation Planning</h2>
+      <div id="planning-list"></div>
+      <p class="note">ヒントは選択した期間の推定値から作成したルールです（予測ではありません）。 / Hints are simple rules over the estimated figures of the chosen period, not a forecast.</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="{{ url_for('static', filename='js/manager.js') }}"></script>
+{% endblock %}

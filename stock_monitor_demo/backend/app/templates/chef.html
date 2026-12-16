@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Chef{% endblock %}
+{% block body %}
+<div class="page-wrap">
+  <header class="bar">
+    <div class="title">
+      <h1>在庫重量モニター / Chef Dashboard</h1>
+      <div class="note">センサー重量は自動更新されます。 / Weights refresh automatically.</div>
+    </div>
+    <span class="who">Logged in as <strong>{{ user.login_id }}</strong></span>
+    <button id="logout-button" type="button">ログアウト / Log out</button>
+  </header>
+
+  <section aria-label="Alerts">
+    <div class="sound-bar">
+      <button id="sound-button" type="button">Enable alert sound</button>
+      <span id="sound-state" class="off">Sound is OFF</span>
+    </div>
+    <div id="alert-banner" class="refill-alert" role="alert" hidden></div>
+    <p id="connection-state" class="message" hidden></p>
+    <p id="action-message" class="message" role="status" hidden></p>
+  </section>
+
+  <section class="dashboard-summary" aria-label="Summary">
+    <div class="summary-card total"><h3>Total Foods</h3><p id="count-total">0</p></div>
+    <div class="summary-card normal"><h3>Normal</h3><p id="count-normal">0</p></div>
+    <div class="summary-card low"><h3>Low</h3><p id="count-low">0</p></div>
+    <div class="summary-card refill"><h3>Refill Required</h3><p id="count-refill">0</p></div>
+    <div class="summary-card nodata"><h3>No data</h3><p id="count-nodata">0</p></div>
+    <div class="summary-card offline"><h3>Trays OFFLINE</h3><p id="count-offline">0</p></div>
+  </section>
+
+  <section aria-labelledby="dishes-title">
+    <h2 id="dishes-title">料理 / Dishes</h2>
+    <div class="toolbar">
+      <input id="dish-search" type="search" placeholder="料理名で検索 / Search dish..." aria-label="Search dish">
+      <select id="status-filter" aria-label="Filter by status">
+        <option value="all">すべて / All</option>
+        <option value="normal">正常 / Normal</option>
+        <option value="low">残りわずか / Low</option>
+        <option value="refill_required">補充してください / Refill Required</option>
+        <option value="no_data">データ待ち / No data</option>
+      </select>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>料理 / Dish</th><th>残量 / Remaining</th><th>状態 / Status</th><th>重量 / Weight</th>
+            <th>100 %</th><th>トレー / Tray</th><th>最終受信 / Last reading</th><th>操作 / Actions</th>
+          </tr>
+        </thead>
+        <tbody id="dish-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="add-title">
+    <h2 id="add-title">食品登録 / Add a dish</h2>
+    <p class="note">最初の重量が 100% になります。 / The first weight becomes 100 %.</p>
+    <form id="add-dish-form" class="form-row" novalidate>
+      <div class="field"><label for="add-name">Food Name</label><input id="add-name" name="name" maxlength="100" required></div>
+      <div class="field"><label for="add-weight">Initial weight = 100 % (g)</label><input id="add-weight" name="baseline_weight_g" type="number" inputmode="decimal" min="1" step="0.01" required></div>
+      <div class="field"><label for="add-tray">Tray code (optional)</label><input id="add-tray" name="device_code" maxlength="64" placeholder="tray-pi-01"></div>
+      <button type="submit" class="primary">Add Food</button>
+    </form>
+    <p id="add-error" class="field-error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" aria-labelledby="customers-title">
+    <h2 id="customers-title">お客様 / Customers</h2>
+    <p>Now in the restaurant: <strong id="current-count">-</strong> &nbsp; Expected: <strong id="expected-count">-</strong></p>
+    <form id="headcount-form" class="form-row" novalidate>
+      <div class="field"><label for="party-size">Party size</label><input id="party-size" name="party_size" type="number" min="1" max="500" value="1" required></div>
+      <button type="button" id="walk-in-button" class="primary">Walk-in arrived</button>
+      <button type="button" id="checkout-button">Checked out</button>
+    </form>
+    <h3>予約 / Reservation</h3>
+    <form id="reservation-form" class="form-row" novalidate>
+      <div class="field"><label for="res-size">Party size</label><input id="res-size" name="party_size" type="number" min="1" max="500" value="2" required></div>
+      <div class="field"><label for="res-label">Name / note</label><input id="res-label" name="reference_label" maxlength="50"></div>
+      <button type="submit" class="primary">Add reservation</button>
+    </form>
+    <ul id="reservation-list" class="list"></ul>
+  </section>
+</div>
+
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+  <form id="edit-form" novalidate>
+    <h2 id="edit-title">Edit dish</h2>
+    <p class="note">100 % の重量は「補充」で変更します。 / Change the 100 % weight with Refill.</p>
+    <div class="field"><label for="edit-name">Name</label><input id="edit-name" name="name" maxlength="100" required><p class="field-error" data-error-for="name" hidden></p></div>
+    <div class="field"><label for="edit-low">Low level (%)</label><input id="edit-low" name="low_threshold_percent" type="number" min="1" max="100" step="0.01"><p class="field-error" data-error-for="low_threshold_percent" hidden></p></div>
+    <div class="field"><label for="edit-refill">Refill Required level (%)</label><input id="edit-refill" name="refill_threshold_percent" type="number" min="1" max="99" step="0.01"><p class="field-error" data-error-for="refill_threshold_percent" hidden></p></div>
+    <p class="field-error" data-error-for="_form" role="alert" hidden></p>
+    <div class="buttons"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="refill-dialog" aria-labelledby="refill-title">
+  <form id="refill-form" novalidate>
+    <h2 id="refill-title">Refill</h2>
+    <p class="note">補充後の 100% の重量を入力。追加量はセンサーから計算します。 / The amount added is worked out from the sensor.</p>
+    <div class="field"><label for="refill-baseline">New 100 % weight (g)</label><input id="refill-baseline" name="baseline_weight_g" type="number" inputmode="decimal" min="1" step="0.01" required><p class="field-error" data-error-for="baseline_weight_g" hidden></p></div>
+    <div class="field" id="refill-amount-field" hidden><label for="refill-amount">Amount added (g), by hand</label><input id="refill-amount" name="amount_g" type="number" inputmode="decimal" min="0.01" step="0.01"><p class="field-error" data-error-for="amount_g" hidden></p></div>
+    <div class="field"><label for="refill-note">Note (optional)</label><input id="refill-note" name="note" maxlength="255"><p class="field-error" data-error-for="note" hidden></p></div>
+    <p class="field-error" data-error-for="_form" role="alert" hidden></p>
+    <div class="buttons"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Record refill</button></div>
+  </form>
+</dialog>
+
+<dialog id="waste-dialog" aria-labelledby="waste-title">
+  <form id="waste-form" novalidate>
+    <h2 id="waste-title">Record food loss</h2>
+    <div class="field"><label for="waste-leftover">Leftover weight (g)</label><input id="waste-leftover" name="leftover_weight_g" type="number" inputmode="decimal" min="0.01" step="0.01" required><p class="field-error" data-error-for="leftover_weight_g" hidden></p></div>
+    <div class="field"><label for="waste-discarded">Discarded weight (g, 0 if none)</label><input id="waste-discarded" name="discarded_weight_g" type="number" inputmode="decimal" min="0" step="0.01" value="0" required><p class="field-error" data-error-for="discarded_weight_g" hidden></p></div>
+    <div class="field"><label for="waste-reason">Reason</label>
+      <select id="waste-reason" name="reason">
+        <option value="end_of_service">End of service</option>
+        <option value="expired">Expired</option>
+        <option value="spoiled">Spoiled</option>
+        <option value="other">Other</option>
+      </select></div>
+    <div class="field"><label for="waste-note">Note (optional)</label><input id="waste-note" name="note" maxlength="255"><p class="field-error" data-error-for="note" hidden></p></div>
+    <p class="field-error" data-error-for="_form" role="alert" hidden></p>
+    <div class="buttons"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Record loss</button></div>
+  </form>
+</dialog>
+
+<audio id="alert-sound" src="{{ url_for('static', filename='sounds/refill-alert.wav') }}" preload="auto"></audio>
+<script type="module" src="{{ url_for('static', filename='js/chef.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<main class="narrow">
+  <div class="login-box">
+    <h1>Welcome</h1>
+    <p class="sub">Hotel Buffet Management System</p>
+    {# method/action are a safety net: if JavaScript fails, the password is POSTed in the body
+       (and rejected by the server) instead of being put in the address bar. Keep them. #}
+    <form id="login-form" method="post" action="/api/v1/auth/login" novalidate>
+      <div class="field">
+        <label for="login-id">ID</label>
+        <input id="login-id" name="login_id" type="text" autocomplete="username" maxlength="64" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+      </div>
+      <button id="login-button" class="primary" type="submit">Log in</button>
+      <p id="login-message" role="alert" class="message" hidden></p>
+    </form>
+  </div>
+</main>
+<script type="module" src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

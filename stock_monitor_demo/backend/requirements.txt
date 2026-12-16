@@ -1,0 +1,13 @@
+# Runtime dependencies, pinned to exact versions tested for this project.
+# Tested on Python 3.13. Upgrade deliberately: change a version, run the
+# tests, then commit.
+Flask==3.1.3
+Werkzeug==3.1.9
+Flask-WTF==1.3.0
+Flask-Limiter==4.1.1
+PyMySQL==1.2.4
+argon2-cffi==25.1.0
+DBUtils==3.2.0
+python-dotenv==1.2.4
+gunicorn==27.0.1
+tzdata==2026.6  # time zone database (needed on Windows; harmless elsewhere)

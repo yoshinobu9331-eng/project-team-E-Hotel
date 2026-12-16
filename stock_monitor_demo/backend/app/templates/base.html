@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - Buffet Weight System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  {#
+    PLACEHOLDER UI. The UI/UX developer replaces the markup and CSS of these three pages.
+    Read docs/UI_HANDOFF.md first. Security rules (enforced by the Content-Security-Policy):
+    no inline <script>, no inline style="" attributes, no onclick="" handlers, no CDN files.
+  #}
+  {% block body %}{% endblock %}
+</body>
+</html>
